@@ -1,0 +1,9 @@
+# Local history and real app screenshots can contain personal data.
+/.local/
+/preview/dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+.env
+.env.*

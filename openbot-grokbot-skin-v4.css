@@ -1,0 +1,746 @@
+/* ============================================================
+   OpenBot · Grok Bot 风皮肤  v4（终版候选）
+   相对 v3 的改动：拿真 Grok Bot 截图逐项对齐 ——
+     · 配色收成近单色，去掉三栏之间的竖分割线与面板边框
+     · 助手气泡靠左，自己的消息靠右并保留原生颜色
+     · 输入框收成单个全圆角胶囊，工具行降成胶囊内的小字
+     · 「↓ N 条新消息」用原生 .unread-messages-* 做成蓝胶囊
+     · 右栏 tab 退成细字切换，主体做成无边框的例程栈
+     · 底部入口栏从图标条改成单行「图标 + 文字」
+   原生导航、模型选择、编辑器与发送行为由 OpenBot 管理。
+   依据：OpenBot 0.81.1 打包版 app.asar 实测类名与变量
+   底部抽屉按实机嵌套结构布局。
+   ============================================================ */
+
+/* ---------- 1. 调色板：近单色，只覆盖 --openbot-* 变量 ---------- */
+.win,
+:root {
+  --openbot-bg-frame: #0c0c0e;
+  --openbot-bg-canvas: #0c0c0e;
+  --openbot-bg-sidebar: #0c0c0e;
+  --openbot-bg-surface: #17181a;
+  --openbot-bg-surface-raised: #2a2b2e;   /* 气泡 */
+  --openbot-bg-control: #1b1c1f;          /* 输入框、按钮 */
+  --openbot-bg-control-hover: #232427;
+  --openbot-bg-control-active: #2c2d31;
+  --openbot-bg-sheet: #0c0c0e;            /* 右侧面板与画布同色 */
+  --openbot-bg-chrome-glass: rgba(22, 23, 26, 0.92);
+  --openbot-border-strong: rgba(255, 255, 255, 0.05);
+  --openbot-border-grouped: rgba(255, 255, 255, 0.09);
+  --openbot-text-primary: #ececef;
+  --openbot-text-secondary: #8f9095;
+  --openbot-text-dim: #5b5c61;
+  --openbot-accent: #3b82f6;
+  --openbot-accent-text: #6ba5ff;
+  --openbot-accent-soft: rgba(59, 130, 246, 0.16);
+  --openbot-radius-grouped: 16px;
+}
+:root[data-openbot-color-scheme="light"] {
+  --openbot-bg-frame: #f7f7f8;
+  --openbot-bg-canvas: #f7f7f8;
+  --openbot-bg-sidebar: #f7f7f8;
+  --openbot-bg-surface: #f4f4f5;
+  --openbot-bg-surface-raised: #efeff1;
+  --openbot-bg-control: #f2f2f4;
+  --openbot-bg-control-hover: #ebebee;
+  --openbot-bg-control-active: #e4e4e8;
+  --openbot-bg-sheet: #f7f7f8;
+  --openbot-bg-chrome-glass: rgba(255, 255, 255, 0.94);
+  --openbot-border-strong: rgba(0, 0, 0, 0.05);
+  --openbot-border-grouped: rgba(0, 0, 0, 0.08);
+  --openbot-text-primary: #16171a;
+  --openbot-text-secondary: #6a6b70;
+  --openbot-text-dim: #9a9ba0;
+  --openbot-accent: #2f6fe4;
+  --openbot-accent-text: #2f6fe4;
+  --openbot-accent-soft: rgba(47, 111, 228, 0.12);
+}
+
+/* ---------- 2. 侧栏底部入口与原生导航抽屉 ---------- */
+/* The footer remains fixed as the drawer opens, even with the sidebar collapsed. */
+.app-frame > .sidebar { anchor-name: --openbot-sidebar; }
+@scope (.app-window > .window-rail) {
+  :scope {
+    --skin-rail-width: min(100vw, max(anchor-size(width, 280px), 180px));
+    --skin-drawer-width: min(100vw, max(anchor-size(width, 280px), 244px));
+    --skin-collapsed-width: var(--skin-rail-width);
+    position: fixed;
+    position-anchor: --openbot-sidebar;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    z-index: 40;
+    width: var(--skin-collapsed-width);
+    height: 48px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    padding: 0 8px;
+    border: 0;
+    background: var(--openbot-bg-sidebar);
+    box-shadow: none;
+    -webkit-app-region: no-drag;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope {
+    --skin-collapsed-width: 44px;
+  }
+  :scope > .window-rail-logo { display: none; }
+  :scope > .window-rail-group,
+  .window-rail-end > .window-rail-group > :not(:last-child) {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: clip;
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  .window-rail-end {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 48px;
+    gap: 4px;
+  }
+  .window-rail-end > .window-rail-group { order: 2; flex: none; }
+  .window-rail-end > .window-rail-server-slot {
+    order: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .window-rail-server-slot > * { min-width: 0; }
+  .window-rail-button {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--openbot-text-secondary);
+    font: inherit;
+  }
+  .window-rail-button:hover,
+  .window-rail-button[aria-current="page"] { background: var(--openbot-bg-control-active); }
+  .window-rail-button:focus-visible { outline: 2px solid var(--openbot-accent); outline-offset: -2px; }
+  .window-rail-server-slot .window-rail-button {
+    width: auto;
+    max-width: 100%;
+    height: 34px;
+    padding-inline: 4px;
+  }
+  .window-rail-server-slot .window-rail-button::after {
+    min-width: 0;
+    overflow: hidden;
+    max-width: 132px;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    content: attr(data-skin-server-name) / "";
+  }
+  .window-rail-end::before {
+    order: 1;
+    flex: none;
+    padding-inline: 4px;
+    color: var(--openbot-text-secondary);
+    content: "\2303" / "";
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  /* A single scroll area sits above the footer. Each native control has its own grid cell. */
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) {
+    width: var(--skin-drawer-width);
+    height: auto;
+    max-height: min(72vh, 420px);
+    gap: 6px;
+    padding: 8px 8px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 14px 14px 0 0;
+    background: var(--openbot-bg-surface);
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 18%);
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end {
+    display: contents;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end::before {
+    display: none;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) > .window-rail-group,
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-group {
+    position: static;
+    display: grid;
+    flex: none;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    pointer-events: auto;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-group > :not(:last-child) {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    pointer-events: auto;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-group > * { min-width: 0; }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-group .window-rail-button {
+    box-sizing: border-box;
+    display: grid;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    align-content: center;
+    justify-items: center;
+    grid-template-rows: 24px 12px;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 9px;
+    background: var(--openbot-bg-control);
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-group .window-rail-button:is(:hover,[aria-current="page"]) {
+    background: var(--openbot-bg-control-active);
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-group .window-rail-button::after {
+    grid-row: 2;
+    overflow: hidden;
+    max-width: 100%;
+    color: var(--openbot-text-secondary);
+    font-size: 10px;
+    line-height: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    content: attr(aria-label) / "";
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-server-slot {
+    order: 3;
+    flex: none;
+    min-height: 42px;
+    padding-inline-end: 40px;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-group > :last-child {
+    position: absolute;
+    inset-inline-end: 8px;
+    inset-block-end: 5px;
+    width: 32px;
+    height: 32px;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-group > :last-child .window-rail-button {
+    display: flex;
+    min-height: 32px;
+    height: 32px;
+    background: transparent;
+  }
+  :scope:is(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end > .window-rail-group > :last-child .window-rail-button::after {
+    content: none;
+  }
+  .window-rail-group .window-rail-usage > :is(.window-rail-usage-ring,.window-rail-usage-logo) {
+    position: static;
+    grid-area: 1 / 1;
+  }
+  .window-rail-group .window-rail-usage > .window-rail-usage-ring { width: 23px; height: 23px; }
+  .window-rail-group .window-rail-usage > .window-rail-usage-logo { width: 12px; height: 12px; }
+  .window-rail-group .credits-rail-chip > .credits-rail-tile { display: none; }
+  .window-rail-group .credits-rail-chip > .credits-rail-count {
+    grid-area: 1 / 1;
+    visibility: visible;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--openbot-text-primary);
+    font-size: 13px;
+  }
+  .window-rail-group .credits-rail-chip[data-empty] > .credits-rail-count { visibility: hidden; }
+  /* On a collapsed sidebar, leave the editor clear below the floating drawer. */
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:is(:hover,:has(:focus-visible)) {
+    padding-block-end: 96px;
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:is(:hover,:has(:focus-visible))::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 88px;
+    border-radius: 14px;
+    background: var(--openbot-bg-surface);
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 18%);
+    content: "";
+    pointer-events: auto;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:is(:hover,:has(:focus-visible))::after {
+    position: absolute;
+    z-index: -1;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    width: 44px;
+    height: 90px;
+    content: "";
+    pointer-events: auto;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:is(:hover,:has(:focus-visible)) .window-rail-server-slot {
+    padding-inline-end: 0;
+    pointer-events: auto;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:is(:hover,:has(:focus-visible)) .window-rail-end > .window-rail-group > :last-child {
+    inset-inline: 6px auto;
+    inset-block-end: 8px;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:not(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end {
+    justify-content: center;
+  }
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:not(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-server-slot,
+  .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope:not(:hover, :has(:focus-visible), [data-demo="open"]) .window-rail-end::before {
+    display: none;
+  }
+}
+/* 给入口栏让位，避免最后一条 Bot 被压在栏下 */
+.app-window:has(> .window-rail:not([hidden])) > .app-frame > .sidebar:not(.sidebar-compact) {
+  padding-block-end: 56px;
+}
+/* macOS 交通灯避让：竖栏没了，红黄绿会压到侧栏顶栏 */
+@media (min-width: 721px) {
+  .app-window:has(> .app-frame-platform-darwin) > .app-frame > .sidebar:not(.sidebar-compact) .sidebar-topbar {
+    padding-inline-start: 74px;
+    -webkit-app-region: drag;
+  }
+}
+
+/* ---------- 3. 侧栏：与画布同色、无竖分割线，只调节奏 ---------- */
+.sidebar {
+  background: var(--openbot-bg-sidebar);
+  border-inline-end: 0;
+  padding-inline: 10px;
+}
+.sidebar:not(.sidebar-compact) .sidebar-topbar { min-height: 34px; }
+.sidebar .sidebar-search-wrap,
+.sidebar .sidebar-search-trigger {
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--openbot-bg-control);
+  color: var(--openbot-text-secondary);
+  font-size: 13px;
+}
+.sidebar .sidebar-section {
+  margin-block-start: 12px;
+  padding-inline: 8px;
+  color: var(--openbot-text-dim);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.sidebar .sidebar-section-chevron { opacity: 0.35; }
+/* Keep the compact avatar column at its native width. */
+.app-frame .sidebar.sidebar-compact { padding-inline: 0; }
+.sidebar .agent-row > .agent-row-avatar { flex-shrink: 0; }
+.sidebar.sidebar-compact .agent-row > .agent-row-avatar { transform: none; }
+.sidebar.sidebar-compact .agent-row:not(.sidebar-pinned-row) { gap: 0; }
+.sidebar.sidebar-compact .agent-row:not(.sidebar-pinned-row) > .agent-row-copy { display: none; }
+.sidebar .sidebar-tabs-edit { opacity: 0; pointer-events: none; }
+.sidebar .sidebar-tabs:is(:hover,:focus-within) .sidebar-tabs-edit {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Account for the native traffic lights after taking the old rail out of the grid. */
+:root .app-window > .window-rail:not([hidden]) ~ .app-frame-edge.app-frame-platform-darwin:not(.app-frame-with-server-rail,.web-app-frame) {
+  --top-row-controls-start: 84px;
+}
+:root .app-window > .app-frame-platform-darwin[data-window-page-kind="titled"] > .window-page .agent-usage-header {
+  margin-inline-start: max(160px, var(--top-row-tabs-start, 0px));
+}
+.app-frame .agent-usage-header .page-header-back {
+  flex: none;
+  margin-inline-start: 0;
+}
+
+/* Bot 行：只改留白、圆角与文字层级；头像、状态点、动画、拖拽不碰 */
+.agent-row {
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  gap: 10px;
+}
+.agent-row:hover { background: var(--openbot-bg-control); }
+.agent-row-active,
+.agent-row[aria-current="true"] { background: var(--openbot-bg-control); }
+.agent-row-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.agent-row-copy [class*="subtitle"],
+.agent-row-copy [class*="preview"],
+.agent-row-copy [class*="snippet"],
+.agent-row-copy [class*="summary"] {
+  margin-block-start: 1px;
+  color: var(--openbot-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.agent-row [class*="relative-time"],
+.agent-row [class*="timestamp"] { color: var(--openbot-text-dim); font-size: 11.5px; }
+/* 未读计数是功能，压小压淡但不隐藏 */
+.agent-row-unread-count {
+  min-width: 15px;
+  height: 15px;
+  padding-inline: 4px;
+  background: var(--openbot-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Hide the hairline, keep the resize hit areas. */
+.app-window > .app-frame-edge > .sidebar::before,
+.app-window > .app-frame-edge > .sidebar .sidebar-topbar::after,
+.app-frame .panel-resizer:not(:hover, :focus-visible)::before,
+.app-frame .panel-resizer:not(:hover, :focus-visible)::after {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.app-frame :is(.app-frame-panes,.server-connection-content,.conversation-panel,.side-panel-docked) {
+  background-color: var(--openbot-bg-canvas);
+  border-inline-color: transparent;
+  box-shadow: none;
+}
+.app-window > .app-frame-edge :is(.side-panel-docked,.browser-panel,.settings-panel)::before {
+  background: transparent;
+  border-color: transparent;
+}
+.app-frame .side-panel-docked > .side-panel-header { border-block-end-color: transparent; }
+.sidebar .sidebar-search-wrap {
+  gap: 4px;
+  align-items: center;
+  padding: 0 3px 0 0;
+}
+.sidebar .sidebar-new-button {
+  width: 28px;
+  height: 28px;
+  grid-template: 1fr / 1fr;
+  border-radius: 7px;
+  color: var(--openbot-text-secondary);
+  background: transparent;
+}
+.sidebar .sidebar-new-button:is(:hover,:focus-visible,[aria-expanded="true"]) {
+  background: var(--openbot-bg-control-active);
+  color: var(--openbot-text-primary);
+}
+.sidebar .sidebar-new-button > svg { width: 15px; height: 15px; }
+
+/* ---------- 4. 对话区 ---------- */
+.conversation-panel { background: var(--openbot-bg-canvas); }
+.conversation-panel > .conversation-header {
+  height: var(--left-header-height, 38px);
+  padding-block: 0;
+  padding-inline: 20px;
+  border-bottom: 0;
+  background: var(--openbot-bg-canvas);
+}
+.conversation-agent-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.conversation-agent-title { color: var(--openbot-text-dim); font-size: 12px; }
+/* 仅调整原生图标开关，保留其余动作的标签。 */
+.conversation-header-actions .header-panel-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--openbot-text-secondary);
+}
+.conversation-header-actions .header-panel-toggle:hover {
+  background: var(--openbot-bg-control-hover);
+  color: var(--openbot-text-primary);
+}
+.conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot,.side-panel-header) .header-panel-toggle > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Preserve native alignment and palette for the user's messages. */
+.message-entry-user,
+.message-entry-agent { padding-inline: 22px; }
+.message-entry + .message-entry { margin-block-start: 10px; }
+.conversation-panel .message-entry-agent .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) {
+  max-width: min(620px, 100%);
+}
+.conversation-panel .message-entry-agent .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) > .ui-bubble-content {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--openbot-bg-surface-raised);
+  color: var(--openbot-text-primary);
+  font-size: 14px;
+  line-height: 1.55;
+  box-shadow: none;
+}
+.message-attachment { border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
+.message-time { color: var(--openbot-text-dim); font-size: 11.5px; }
+.message-markdown pre { border-radius: 12px; }
+/* 「↓ N 条新消息」：原生节点，做成蓝胶囊 */
+.unread-messages-banner,
+.unread-messages-jump {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--openbot-accent);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.unread-messages-jump:hover { background: var(--openbot-accent); filter: brightness(1.08); }
+.unread-messages-divider { color: var(--openbot-text-dim); font-size: 11.5px; opacity: 0.7; }
+.unread-messages-divider::before,
+.unread-messages-divider::after { background: var(--openbot-border-strong); }
+
+/* ---------- 5. 上下文 / token 胶囊：输入框正上方，无边框 ---------- */
+/* Leave room for native banners only when a banner is present. */
+.conversation-panel .composer-stack { background: none; }
+.conversation-panel .composer-stack:not(:has(> :not(.agent-queue-slot), > .agent-queue-slot > .agent-queue-slot-inner > *)) {
+  padding: 0;
+  margin: 0;
+}
+.conversation-panel .composer:has(.context-meter-trigger) { margin-block-start: 32px; }
+.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer { margin-block-start: 0; }
+.conversation-panel .skin-metrics {
+  display: flex;
+  min-height: 32px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 4px;
+  color: var(--openbot-text-secondary);
+  font-size: 11px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.conversation-panel .skin-metrics > :last-child { margin-inline-start: auto; white-space: nowrap; }
+.conversation-panel .composer .context-meter-trigger {
+  position: absolute;
+  inset-block-end: calc(100% + 5px);
+  inset-inline-start: 8px;
+  display: inline-flex;
+  width: max-content;
+  max-width: min(65%, calc(100% - 112px));
+  height: 25px;
+  gap: 6px;
+  align-items: center;
+  padding-inline: 8px;
+  background: var(--openbot-bg-control);
+  color: var(--openbot-text-secondary);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.conversation-panel .composer .context-meter-trigger:after {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  content: attr(aria-label) / "";
+}
+.conversation-panel .composer .context-meter-trigger[data-skin-context-count]:after {
+  content: attr(aria-label) " · " attr(data-skin-context-count) / "";
+}
+.conversation-panel .composer .context-meter-trigger > .context-meter-ring { width: 13px; height: 13px; flex: none; }
+.context-meter-ring { width: 13px; opacity: 0.9; }
+.context-meter-percent { color: var(--openbot-text-primary); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.context-meter-tokens { color: var(--openbot-text-dim); font-family: var(--openbot-font-mono, ui-monospace, monospace); font-size: 11px; font-variant-numeric: tabular-nums; }
+.context-meter-categories { gap: 3px; padding-inline-start: 7px; border-inline-start: 1px solid var(--openbot-border-strong); }
+.context-meter-swatch { width: 12px; height: 3px; border-radius: 2px; }
+.context-meter-popover {
+  border-radius: 14px;
+  border: 1px solid var(--openbot-border-grouped);
+  background: var(--openbot-bg-chrome-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+}
+.context-meter-title,
+.context-meter-header { color: var(--openbot-text-secondary); font-size: 11.5px; }
+.context-meter-category-tokens { font-family: var(--openbot-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+.context-meter-footer { color: var(--openbot-text-dim); font-size: 11.5px; }
+.context-meter-action {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--openbot-bg-control-hover);
+  color: var(--openbot-text-primary);
+  font-size: 11.5px;
+}
+.context-compaction-notice { color: var(--openbot-text-dim); font-size: 11px; }
+.context-compaction-notice-percent { font-variant-numeric: tabular-nums; }
+
+/* ---------- 6. 输入框：单个全圆角胶囊 ---------- */
+/* The colored surface starts at the editor, with controls below it. */
+.conversation-panel .composer-wrap {
+  border: 0;
+  padding: 0 22px 15px;
+  background: transparent;
+  box-shadow: none;
+}
+.conversation-panel:has(> .conversation-header .provider-model-picker) > .composer-wrap {
+  padding-block-end: 37px;
+}
+.app-frame.app-frame-sidebar-closed .conversation-panel > .composer-wrap {
+  padding-inline-start: 54px;
+}
+.conversation-panel .composer {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--openbot-bg-control);
+  box-shadow: none;
+}
+.conversation-panel .composer:focus-within { background: var(--openbot-bg-control-hover); }
+.conversation-panel .composer-input-label,
+.conversation-panel .composer-editor-root,
+.conversation-panel .composer-editor-surface { min-height: 28px; }
+.conversation-panel .composer-editor-placeholder {
+  color: var(--openbot-text-secondary);
+  font-size: 14px;
+}
+.conversation-panel .composer-primary-actions .ui-button:not(.context-meter-trigger) {
+  background: transparent;
+  color: var(--openbot-text-secondary);
+}
+.conversation-panel .composer-primary-actions .ui-button:focus-visible { outline: 2px solid var(--openbot-accent); }
+.conversation-panel .composer-toolbar > .composer-button { background: transparent; }
+
+/* The original picker and its portal stay under native control. */
+.conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 22px;
+  inset-block-end: 8px;
+  max-width: min(45%, 240px);
+  -webkit-app-region: no-drag;
+}
+.conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-trigger {
+  display: flex;
+  max-width: 100%;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--openbot-text-secondary);
+  font-size: 11px;
+}
+.conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-trigger:hover {
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control);
+}
+.composer-notice { border: 0; border-radius: 10px; background: var(--openbot-bg-surface); font-size: 11.5px; }
+
+/* ---------- 7. 右侧面板：无边框、tab 退成细字、主体是例程栈 ---------- */
+.agent-dock-panel,
+.agent-steps-panel,
+.agent-queue-panel,
+.chat-action-history-panel,
+.remote-desktop-workspace {
+  background: var(--openbot-bg-sheet);
+  border-inline-start: 0;
+}
+.agent-dock-panel .tabs-bar,
+.agent-dock-panel [role="tablist"] {
+  gap: 16px;
+  margin: 8px 18px 0;
+  padding: 0 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-block-end: 1px solid var(--openbot-border-strong);
+}
+.agent-dock-panel [role="tab"] {
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--openbot-text-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.agent-dock-panel [role="tab"][aria-selected="true"] {
+  background: transparent;
+  color: var(--openbot-text-primary);
+  box-shadow: inset 0 -1px 0 var(--openbot-text-primary);
+}
+.agent-dock-panel-body { padding: 6px 18px 16px; }
+/* 卡片全部去框，靠间距分组；标题当作分区标题 */
+.agent-dock-card,
+.agent-dock-panel .card,
+.agent-steps-panel .card,
+.chat-action-history-panel .card {
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.agent-dock-card + .agent-dock-card,
+.agent-dock-panel .card + .card { border-block-start: 0; }
+.agent-dock-panel [class*="label"],
+.agent-steps-panel [class*="label"] {
+  color: var(--openbot-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+/* 例程行：勾圈 + 标题 + 灰排期，行高 52，无底框 */
+.agent-dock-panel [class*="routine"] [class*="row"],
+.agent-dock-panel [class*="routine-list"] > li {
+  min-height: 46px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 8px;
+  gap: 10px;
+}
+.agent-dock-panel [class*="routine"] [class*="row"]:hover { background: var(--openbot-bg-control); }
+/* 屏幕预览：圆角卡 + 居中小字说明 */
+.remote-desktop-workspace {
+  margin: 8px 18px 0;
+  border: 1px solid var(--openbot-border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #111114;
+}
+.chat-scroll-rail { opacity: 0.35; }
+.chat-scroll-rail:hover { opacity: 0.9; }
+
+/* ---------- 8. 侧栏收起态 ---------- */
+.sidebar-compact,
+.app-frame-sidebar-compact .sidebar { border-inline-end-color: transparent; }
+
+/* ---------- 9. 动效与无障碍 ---------- */
+.window-rail,
+.window-rail-button,
+.agent-row,
+.chat-scroll-rail {
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .window-rail, .window-rail-button, .agent-row, .chat-scroll-rail { transition: none; }
+}
