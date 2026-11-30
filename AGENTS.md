@@ -2,7 +2,7 @@
 
 本项目为 macOS 和 Windows 版 OpenBot 侧载 v4 皮肤。用户操作见 [英文 README](README.md) 和 [中文 README](README.zh-CN.md)，修改安装和启动流程时同步两份说明。
 
-- `setup.mjs` 是跨平台用户入口，依赖 Node.js 22+。`openbot-skin.mjs` 管理 macOS LaunchAgent，并提供共用 CDP 注入逻辑。
+- `install.sh` 和 `install.ps1` 从 GitHub 下载主题并调用 `setup.mjs`。跨平台安装入口依赖 Node.js 22+。`openbot-skin.mjs` 管理 macOS LaunchAgent，并提供共用 CDP 注入逻辑。
 - `openbot-grokbot-skin-v4.css` 是运行时皮肤。优先沿用原生控件和数据，保持键盘导航及会话行为。
 - `preview/build.py` 用虚构数据生成预览。运行 `python3 preview/build.py` 后，产物在 `preview/dist/`。
 - 历史草稿、从客户端导出的样式和真机记录留在本地 `.local/`。Git 中只保存项目源码、文档和虚构预览素材。

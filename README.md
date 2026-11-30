@@ -16,21 +16,25 @@ The screenshots use sample data.
 
 ## Install
 
-1. Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client. Use the standard install location for your system.
+Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client first. Use `/Applications/OpenBot.app` on macOS (tested with 0.81.1) or `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` on Windows (tested with 0.81.2).
 
-   | Platform | OpenBot location | Tested OpenBot version |
-   | --- | --- | --- |
-   | macOS | `/Applications/OpenBot.app` | 0.81.1 |
-   | Windows | `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` | 0.81.2 |
+Paste the command for your platform to download and install the theme.
 
-2. [Download the theme ZIP](https://github.com/chikacya/openbot-theme/archive/refs/heads/main.zip) and extract it.
-3. Open **Terminal** on macOS or **PowerShell** on Windows. Use `cd` to enter the extracted `openbot-theme-main` folder, then run this one-command installer:
+**macOS · Terminal**
 
-   ```sh
-   node setup.mjs
-   ```
+```sh
+(set -o pipefail; curl -fsSL https://raw.githubusercontent.com/chikacya/openbot-theme/main/install.sh | bash)
+```
 
-The script selects the installer for your system and registers a background service for your user account. OpenBot updates may change the UI and require a theme update.
+**Windows · PowerShell**
+
+```powershell
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/chikacya/openbot-theme/main/install.ps1' -ErrorAction Stop)))
+```
+
+The command downloads the latest theme from GitHub, registers a background service for your user account, and removes the temporary files. Run it again to update the theme. OpenBot updates may change the UI and require a theme update.
+
+For manual installation, [download the ZIP](https://github.com/chikacya/openbot-theme/archive/refs/heads/main.zip), extract it, and run `node setup.mjs` in the extracted folder.
 
 ## Start OpenBot on macOS
 
@@ -40,32 +44,46 @@ If OpenBot was already open during installation, quit it fully with **⌘Q**. Re
 
 If OpenBot was already running during installation, quit it from its system tray menu. Open it again from the original **OpenBot** shortcut in Start or on the desktop.
 
-If **Keep running in background** is enabled, or OpenBot stays unthemed after a full quit and restart, exit it from the system tray and run this from the theme folder:
+If **Keep running in background** is enabled, or OpenBot stays unthemed after a full quit and restart, exit it from the system tray and run:
 
 ```powershell
-node setup.mjs launch
+node "$env:APPDATA\OpenBot Skin\openbot-skin-windows.mjs" launch
 ```
 
 With that setting enabled, reopening a themed session from the tray keeps the theme active. Use the command again after fully quitting OpenBot.
 
 ## Verify, update, or uninstall
 
-Run these commands from the theme folder.
+Set the path to the installed script in your terminal.
+
+**macOS**
+
+```sh
+skin="$HOME/Library/Application Support/OpenBot Skin/openbot-skin.mjs"
+```
+
+**Windows**
+
+```powershell
+$skin = "$env:APPDATA\OpenBot Skin\openbot-skin-windows.mjs"
+```
+
+Then run the command you need.
 
 | Task | Command |
 | --- | --- |
-| Check the theme with OpenBot open | `node setup.mjs verify` |
-| Reload the OpenBot window and check that the theme reapplies | `node setup.mjs verify --reload` |
-| Reinstall from updated files | `node setup.mjs update` |
-| Remove the theme and its login service | `node setup.mjs uninstall` |
+| Check the theme with OpenBot open | `node "$skin" verify` |
+| Reload the OpenBot window and check that the theme reapplies | `node "$skin" verify --reload` |
+| Update to the latest version | Run the one-line installer again |
+| Remove the theme and its login service | `node "$skin" uninstall` |
 
-To update, extract the latest ZIP or run `git pull` in your clone before running the update command. After uninstalling, if OpenBot is still in the Windows tray, quit it there and relaunch from the original shortcut to close the themed session's debug port.
+After uninstalling, if OpenBot is still in the Windows tray, quit it there and relaunch from the original shortcut to close the themed session's debug port.
 
 Logs and installed theme files are under `~/Library/Application Support/OpenBot Skin/` on macOS and `%APPDATA%\OpenBot Skin\` on Windows.
 
 ## Development
 
-- [setup.mjs](setup.mjs) selects the platform installer.
+- [install.sh](install.sh) and [install.ps1](install.ps1) download the theme and run [setup.mjs](setup.mjs), which selects the platform installer.
 - [openbot-skin.mjs](openbot-skin.mjs) manages the macOS LaunchAgent and provides shared CDP injection and chat metrics.
 - [openbot-skin-windows.mjs](openbot-skin-windows.mjs) manages the Windows scheduled task and launch flow.
 - [openbot-grokbot-skin-v4.css](openbot-grokbot-skin-v4.css) is the shared stylesheet.
