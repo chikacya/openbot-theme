@@ -112,9 +112,11 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    justify-content: flex-start;
     flex: 1;
     min-width: 0;
   }
+  .window-rail-server-slot::before { content: none; }
   .window-rail-server-slot > * { min-width: 0; }
   .window-rail-button {
     display: flex;
@@ -138,7 +140,9 @@
     max-width: 100%;
     height: 34px;
     padding-inline: 4px;
+    justify-content: flex-start;
   }
+  .window-rail-server-slot .window-rail-button > .server-menu-mark { flex: none; }
   .window-rail-server-slot .window-rail-button::after {
     min-width: 0;
     overflow: hidden;
@@ -645,8 +649,12 @@
 :is(.conversation-panel, .side-thread-panel) .composer-editor-root,
 :is(.conversation-panel, .side-thread-panel) .composer-editor-surface { min-height: 28px; }
 :is(.conversation-panel, .side-thread-panel) .composer-editor-placeholder {
+  inset-inline-end: 0;
+  overflow: hidden;
   color: var(--openbot-text-secondary);
   font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 :is(.conversation-panel, .side-thread-panel) .composer-primary-actions .ui-button:not(.context-meter-trigger) {
   background: transparent;
