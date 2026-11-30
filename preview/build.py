@@ -10,6 +10,7 @@ OUTPUT = PREVIEW / "dist"
 BASE = r"""
 *{box-sizing:border-box}
 html,body{margin:0}
+button{font:inherit;color:inherit;background:transparent;border:0}
 body{
   min-height:100vh;display:grid;place-items:center;
   background:
@@ -30,7 +31,7 @@ body{
 .app-frame{display:flex;height:100%;align-items:stretch}
 /* 侧栏 */
 .sidebar{width:296px;flex:none;display:flex;flex-direction:column;overflow:hidden}
-.sidebar-topbar{display:flex;align-items:center;gap:8px;padding:0 10px 6px}
+.sidebar-topbar{display:flex;align-items:center;gap:8px;padding:44px 10px 6px}
 .sidebar-search-wrap{flex:1;min-width:0;display:flex;align-items:center}
 .sidebar-search-trigger{display:flex;width:100%;align-items:center;gap:8px;padding:0 10px;height:34px}
 .sidebar-search-trigger::before{content:"";width:13px;height:13px;border:1.6px solid currentColor;border-radius:50%;opacity:.65}
@@ -78,7 +79,10 @@ body{
 .composer-editor-surface{min-height:34px;display:flex;align-items:center;padding:0 8px}
 .composer-primary-actions{display:flex;align-items:center;gap:2px;margin-top:2px}
 .composer-primary-actions .ui-button{display:flex;align-items:center;gap:5px}
-.composer-send{margin-left:auto;display:grid;place-items:center;font-size:13px}
+.composer-send{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--openbot-bg-control-active);font-size:13px}
+.composer-add{display:grid;place-items:center;width:28px;height:28px}
+.composer .context-meter-trigger{border-radius:999px}
+.conversation-panel:has(.context-meter-popover) .unread-messages-jump{left:auto;right:22px;transform:none}
 .context-meter{display:flex;align-items:center;gap:7px;cursor:default}
 .context-meter-ring{width:13px;height:13px;border-radius:50%;background:conic-gradient(var(--openbot-accent) 34%,var(--openbot-border-grouped) 0)}
 .context-meter-categories{display:flex;align-items:center;gap:3px}
@@ -242,8 +246,8 @@ FRAME = '''
           <span class="conversation-agent-title">主线助理 · 本地</span>
         </div>
         <div class="conversation-header-actions">
-          <button type="button" class="ui-button">{gear}设置</button>
-          <button type="button" class="ui-button">»隐藏面板</button>
+          <button type="button" class="ui-button header-panel-toggle" aria-label="设置">{gear}</button>
+          <button type="button" class="ui-button header-panel-toggle" aria-label="切换侧面板">{panel}</button>
           <div class="provider-model-picker"><button type="button" class="provider-model-trigger">示例模型 · 标准</button></div>
         </div>
       </header>
@@ -301,7 +305,7 @@ def page(scheme, rail_attr, caption, show_popover, skin):
     demo_css = DEMO_CSS
     block = FRAME.format(
         syms=SYMS, scheme=scheme, frame_extra="", rows=agent_rows(),
-        gear=ic("gear"), plus=ic("plus"), send=ic("send"),
+        gear=ic("gear"), panel=ic("panel"), plus=ic("plus"), send=ic("send"),
         popover=POPOVER if show_popover else "",
         routines=routines(), rail=rail_html(rail_attr),
     )

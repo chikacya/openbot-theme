@@ -1,8 +1,20 @@
-# OpenBot Skin
+# OpenBot Theme
 
-适用于 macOS 的 OpenBot 桌面皮肤，通过本机 CDP 为官方应用的主窗口添加样式。v4 包含可收起的底部导航、深浅配色、紧凑输入框，以及常驻的上下文和生成速度栏。
+这是一个面向 macOS 版 [OpenBot](https://github.com/nightly-labs/openbot) 的第三方注入主题，视觉参考 Grok Bot UI。它通过本机 CDP 加载皮肤，提供深浅配色、可收起的底部导航和紧凑的聊天输入区。
 
-目前在 OpenBot 0.81.1 上进行过真机验证。主题依赖客户端界面结构，升级后应复测布局和原生交互。
+已在 OpenBot 0.81.1（macOS）验证。客户端升级后，主题可能需要适配界面变化。
+
+## 界面预览
+
+**深色 · 抽屉收起**
+
+![OpenBot 深色主题预览](docs/images/dark.png)
+
+**浅色 · 抽屉展开**
+
+![OpenBot 浅色主题预览](docs/images/light.png)
+
+预览使用虚构数据。
 
 ## 安装与卸载
 
@@ -38,4 +50,4 @@ python3 preview/build.py
 
 ## 参考
 
-原图标冷启动接力参考了船板的 Antigravity 主题补丁。项目以本机侧载使用的 OpenBot 为目标。 [OpenBot](https://github.com/nightly-labs/openbot) · [船板的 Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+原图标启动接力参考了船板的 Antigravity 主题补丁。 [船板的 Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
