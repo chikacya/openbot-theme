@@ -4,6 +4,24 @@
 
 已在 OpenBot 0.81.1（macOS）验证。客户端升级后，主题可能需要适配界面变化。
 
+## Windows 安装与卸载
+
+Windows 侧适配针对 OpenBot 0.81.2，沿用同一份主题 CSS 和页面逻辑。需要 Node.js 22 或更新版本、安装在 `%LOCALAPPDATA%\Programs\OpenBot` 的官方客户端。
+
+```powershell
+node openbot-skin-windows.mjs install
+node openbot-skin-windows.mjs verify
+node openbot-skin-windows.mjs verify --reload
+node openbot-skin-windows.mjs refresh
+node openbot-skin-windows.mjs uninstall
+```
+
+安装会注册当前用户的登录计划任务。守护进程发现普通冷启动时，会尝试正常关闭新实例，然后用随机回环调试端口启动并注入。运行中的会话、启用后台常驻的客户端以及需要用户确认退出的客户端继续运行。
+
+启用后台常驻时，从系统托盘菜单退出 OpenBot，然后运行 `node openbot-skin-windows.mjs launch` 启动主题会话。卸载后，如果 OpenBot 仍在托盘运行，从托盘退出后用原图标启动即可关闭本次会话的调试端口。
+
+`verify` 检查当前窗口，`verify --reload` 刷新并等待守护进程重新挂载。修改主题后运行 `refresh`。主题文件和注入器日志位于 `%APPDATA%\OpenBot Skin\`。
+
 ## 界面预览
 
 **深色 · 抽屉收起**

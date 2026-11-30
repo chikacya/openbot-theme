@@ -21,7 +21,7 @@ const singletonLock = "SingletonLock";
 const label = "local.openbot.v4-skin";
 const launchAgents = join(home, "Library/LaunchAgents");
 const serviceFile = join(launchAgents, label + ".plist");
-const domain = "gui/" + process.getuid();
+const domain = "gui/" + process.getuid?.();
 const service = domain + "/" + label;
 const installedScript = join(root, "openbot-skin.mjs");
 const logFile = join(root, "injector.log");
@@ -724,7 +724,9 @@ async function uninstall() {
   console.log("V4 sidecar uninstalled.");
 }
 
-try {
+export { connect, fetchJson, installRule, mainPage, removeRule, styleId };
+
+async function main() {
   if (process.platform !== "darwin" || typeof WebSocket !== "function") throw new Error("Requires macOS and Node.js 22 or newer.");
   switch (process.argv[2]) {
     case "install": await install(); break;
@@ -734,7 +736,11 @@ try {
     case "uninstall": await uninstall(); break;
     default: console.log("Usage: node openbot-skin.mjs install | verify [--reload] | refresh | uninstall");
   }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+}
+
+if (process.argv[1] && await realpath(process.argv[1]).catch(() => "") === fileURLToPath(import.meta.url)) {
+  await main().catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }
