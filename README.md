@@ -1,71 +1,75 @@
 # OpenBot Theme
 
-这是一个面向 macOS 版 [OpenBot](https://github.com/nightly-labs/openbot) 的第三方注入主题，视觉参考 Grok Bot UI。它通过本机 CDP 加载皮肤，提供深浅配色、可收起的底部导航和紧凑的聊天输入区。
+[简体中文](README.zh-CN.md)
 
-已在 OpenBot 0.81.1（macOS）验证。客户端升级后，主题可能需要适配界面变化。
+A third-party theme for [OpenBot](https://github.com/nightly-labs/openbot), inspired by Grok Bot's UI. It adds light and dark styles, collapsible navigation, and a compact chat composer with context usage and estimated generation speed.
 
-## Windows 安装与卸载
+The theme loads over the local Chrome DevTools Protocol (CDP). OpenBot's application files stay intact, and the official client continues to handle its own updates.
 
-Windows 侧适配针对 OpenBot 0.81.2，沿用同一份主题 CSS 和页面逻辑。需要 Node.js 22 或更新版本、安装在 `%LOCALAPPDATA%\Programs\OpenBot` 的官方客户端。
+## Preview
+
+| Dark · Navigation collapsed | Light · Navigation expanded |
+| --- | --- |
+| ![Dark theme preview](docs/images/dark.png) | ![Light theme preview](docs/images/light.png) |
+
+The screenshots use sample data.
+
+## Install
+
+1. Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client. Use the standard install location for your system.
+
+   | Platform | OpenBot location | Tested OpenBot version |
+   | --- | --- | --- |
+   | macOS | `/Applications/OpenBot.app` | 0.81.1 |
+   | Windows | `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` | 0.81.2 |
+
+2. [Download the theme ZIP](https://github.com/chikacya/openbot-theme/archive/refs/heads/main.zip) and extract it.
+3. Open **Terminal** on macOS or **PowerShell** on Windows. Use `cd` to enter the extracted `openbot-theme-main` folder, then run this one-command installer:
+
+   ```sh
+   node setup.mjs
+   ```
+
+The script selects the installer for your system and registers a background service for your user account. OpenBot updates may change the UI and require a theme update.
+
+## Start OpenBot on macOS
+
+If OpenBot was already open during installation, quit it fully with **⌘Q**. Reopen it from the original **OpenBot** icon in Applications or the Dock. The first launch may briefly reopen the window while the theme loads. Use the same icon for subsequent launches.
+
+## Start OpenBot on Windows
+
+If OpenBot was already running during installation, quit it from its system tray menu. Open it again from the original **OpenBot** shortcut in Start or on the desktop.
+
+If **Keep running in background** is enabled, or OpenBot stays unthemed after a full quit and restart, exit it from the system tray and run this from the theme folder:
 
 ```powershell
-node openbot-skin-windows.mjs install
-node openbot-skin-windows.mjs verify
-node openbot-skin-windows.mjs verify --reload
-node openbot-skin-windows.mjs refresh
-node openbot-skin-windows.mjs uninstall
+node setup.mjs launch
 ```
 
-安装会注册当前用户的登录计划任务。守护进程发现普通冷启动时，会尝试正常关闭新实例，然后用随机回环调试端口启动并注入。运行中的会话、启用后台常驻的客户端以及需要用户确认退出的客户端继续运行。
+With that setting enabled, reopening a themed session from the tray keeps the theme active. Use the command again after fully quitting OpenBot.
 
-启用后台常驻时，从系统托盘菜单退出 OpenBot，然后运行 `node openbot-skin-windows.mjs launch` 启动主题会话。卸载后，如果 OpenBot 仍在托盘运行，从托盘退出后用原图标启动即可关闭本次会话的调试端口。
+## Verify, update, or uninstall
 
-`verify` 检查当前窗口，`verify --reload` 刷新并等待守护进程重新挂载。修改主题后运行 `refresh`。主题文件和注入器日志位于 `%APPDATA%\OpenBot Skin\`。
+Run these commands from the theme folder.
 
-## 界面预览
+| Task | Command |
+| --- | --- |
+| Check the theme with OpenBot open | `node setup.mjs verify` |
+| Reload the OpenBot window and check that the theme reapplies | `node setup.mjs verify --reload` |
+| Reinstall from updated files | `node setup.mjs update` |
+| Remove the theme and its login service | `node setup.mjs uninstall` |
 
-**深色 · 抽屉收起**
+To update, extract the latest ZIP or run `git pull` in your clone before running the update command. After uninstalling, if OpenBot is still in the Windows tray, quit it there and relaunch from the original shortcut to close the themed session's debug port.
 
-![OpenBot 深色主题预览](docs/images/dark.png)
+Logs and installed theme files are under `~/Library/Application Support/OpenBot Skin/` on macOS and `%APPDATA%\OpenBot Skin\` on Windows.
 
-**浅色 · 抽屉展开**
+## Development
 
-![OpenBot 浅色主题预览](docs/images/light.png)
+- [setup.mjs](setup.mjs) selects the platform installer.
+- [openbot-skin.mjs](openbot-skin.mjs) manages the macOS LaunchAgent and provides shared CDP injection and chat metrics.
+- [openbot-skin-windows.mjs](openbot-skin-windows.mjs) manages the Windows scheduled task and launch flow.
+- [openbot-grokbot-skin-v4.css](openbot-grokbot-skin-v4.css) is the shared stylesheet.
 
-预览使用虚构数据。
+Run `python3 preview/build.py` to generate static previews in `preview/dist/`. Context usage comes from OpenBot and shows `—` when unavailable. Generation speed is estimated from streamed output and shown as `≈ tok/s`.
 
-## 安装与卸载
-
-需要 Node.js 22 或更新版本，以及安装在 `/Applications/OpenBot.app` 的官方客户端。进入项目目录后运行：
-
-```sh
-node openbot-skin.mjs install
-```
-
-日常从原版 **OpenBot** 图标启动。用户级 LaunchAgent 在登录后运行，发现普通冷启动时会请求刚启动的实例正常退出，再用随机回环调试端口启动并注入。已经运行的普通会话保持运行，直到下次退出并打开。窗口刷新时会自动重新注入。
-
-```sh
-node openbot-skin.mjs verify
-node openbot-skin.mjs uninstall
-```
-
-`verify` 检查当前主窗口是否注入。卸载会移除用户级后台服务和皮肤文件，有正在运行的注入会话时会恢复普通启动。官方应用包保留，官方更新由原版客户端处理。皮肤文件和日志位于 `~/Library/Application Support/OpenBot Skin/`。
-
-## 开发与预览
-
-- [openbot-skin.mjs](openbot-skin.mjs) 管理 LaunchAgent、冷启动接力、CDP 注入和会话指标。
-- [openbot-grokbot-skin-v4.css](openbot-grokbot-skin-v4.css) 提供注入的 v4 样式。
-- [preview/build.py](preview/build.py) 使用 Python 3 标准库，生成含虚构数据的深浅色预览。
-
-```sh
-node --check openbot-skin.mjs
-python3 preview/build.py
-```
-
-打开 `preview/dist/` 里任一生成的 HTML 即可查看。预览覆盖深浅配色和底栏开合；原生弹窗、输入及键盘顺序需在客户端复测。修改皮肤后再次运行 `install`，已连接 CDP 的窗口会重新加载。
-
-上下文用量来自客户端，缺少数据时显示 `—`。速度以 `≈ tok/s` 标出，根据收到的输出文字估算，停流后保留当前会话的最近一次读数。
-
-## 参考
-
-原图标启动接力参考了船板的 Antigravity 主题补丁。 [船板的 Antigravity 主题补丁](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+The original-icon launch flow was inspired by [Chuanban's Antigravity theme patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch).
