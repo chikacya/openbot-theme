@@ -356,6 +356,7 @@
 .sidebar.sidebar-compact .agent-row > .agent-row-avatar { transform: none; }
 .sidebar.sidebar-compact .agent-row:not(.sidebar-pinned-row) { gap: 0; }
 .sidebar.sidebar-compact .agent-row:not(.sidebar-pinned-row) > .agent-row-copy { display: none; }
+.sidebar .sidebar-tabs-list.ui-sliding-tabs { gap: 8px; }
 .sidebar .sidebar-tabs-edit { opacity: 0; pointer-events: none; }
 .sidebar .sidebar-tabs:is(:hover,:focus-within) .sidebar-tabs-edit {
   opacity: 1;
