@@ -518,6 +518,19 @@
   padding: 0;
   margin: 0;
 }
+.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer-stack {
+  --composer-stack-overlap: 0px;
+  margin-block-end: 0;
+  padding-block-end: 0;
+}
+.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer-stack:has(
+  > .composer-notice:not([data-leaving]),
+  > .composer-reply-preview,
+  > .context-compaction-notice:not([data-leaving]),
+  > :is(.composer-stack-card, .agent-queue-slot)[data-open="true"]
+) {
+  margin-block-end: 6px;
+}
 .conversation-panel .composer:has(.context-meter-trigger) { margin-block-start: 32px; }
 .conversation-panel .composer-wrap:has(> .skin-metrics) > .composer { margin-block-start: 0; }
 .conversation-panel .skin-metrics {
@@ -525,15 +538,21 @@
   min-height: 32px;
   box-sizing: border-box;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   padding: 0 8px 4px;
+  padding-inline-start: calc(8px + var(--skin-context-reserve, 0px));
   color: var(--openbot-text-secondary);
   font-size: 11px;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.conversation-panel .skin-metrics > :last-child { margin-inline-start: auto; white-space: nowrap; }
+.conversation-panel .skin-metrics > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .conversation-panel .composer .context-meter-trigger {
   position: absolute;
   inset-block-end: calc(100% + 5px);

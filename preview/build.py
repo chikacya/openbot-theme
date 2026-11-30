@@ -261,7 +261,7 @@ FRAME = '''
       </div>
       <div class="composer-wrap">
         {popover}
-        <div class="skin-metrics"><span></span><span>生成速度 —</span></div>
+        <div class="skin-metrics" style="--skin-context-reserve: 180px"><span>生成速度 —</span></div>
         <div class="composer" data-compact>
           <button type="button" class="ui-button composer-button composer-add" aria-label="添加附件">{plus}</button>
           <div class="composer-editor-surface"><div class="composer-editor-placeholder">向 界面设计 发送消息…</div></div>

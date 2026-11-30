@@ -145,6 +145,25 @@ function attachConversationMetrics(style) {
   let live = false;
   let lastRate = 0;
   let domSample;
+  const contextResize = new ResizeObserver(([entry]) => {
+    if (entry.target === contextButton) reserveContextSpace();
+  });
+
+  function reserveContextSpace() {
+    if (!metrics) return;
+    const width = contextButton?.getBoundingClientRect().width ?? 0;
+    metrics.style.setProperty("--skin-context-reserve", width ? `${Math.ceil(width) + 8}px` : "0px");
+  }
+
+  function followContextButton(button) {
+    if (contextButton !== button) {
+      if (contextButton) delete contextButton.dataset.skinContextCount;
+      contextResize.disconnect();
+      contextButton = button;
+      if (button) contextResize.observe(button);
+      reserveContextSpace();
+    }
+  }
 
   function estimate(text) {
     const cjk = text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu)?.length ?? 0;
@@ -252,7 +271,12 @@ function attachConversationMetrics(style) {
     const panel = document.querySelector(".conversation-panel:has(> .composer-wrap > .composer)");
     syncConversation(panel);
     const composer = panel?.querySelector(":scope > .composer-wrap > .composer");
-    if (!composer) { metrics?.remove(); metrics = null; return; }
+    if (!composer) {
+      followContextButton(null);
+      metrics?.remove();
+      metrics = null;
+      return;
+    }
     if (!metrics || metrics.nextElementSibling !== composer) {
       metrics?.remove();
       metrics = document.createElement("div");
@@ -261,6 +285,7 @@ function attachConversationMetrics(style) {
       speed = document.createElement("span");
       metrics.append(context, speed);
       composer.before(metrics);
+      reserveContextSpace();
     }
     const language = document.documentElement.lang || undefined;
     if (!countFormat || locale !== language) {
@@ -273,8 +298,7 @@ function attachConversationMetrics(style) {
     const tip = zh ? "按收到的输出文字估算" : "Estimated from the text received";
     if (speed.title !== tip) speed.title = tip;
     const button = composer.querySelector(".context-meter-trigger");
-    if (contextButton && contextButton !== button) delete contextButton.dataset.skinContextCount;
-    contextButton = button;
+    followContextButton(button);
     const used = selectedUsage?.usedTokens;
     const total = selectedUsage?.windowTokens;
     const usage = Number.isFinite(used) && total > 0
@@ -301,7 +325,7 @@ function attachConversationMetrics(style) {
   style.cleanupConversationMetrics = () => {
     clearInterval(timer);
     unsubscribe?.();
-    if (contextButton) delete contextButton.dataset.skinContextCount;
+    followContextButton(null);
     if (serverButton) delete serverButton.dataset.skinServerName;
     metrics?.remove();
   };
