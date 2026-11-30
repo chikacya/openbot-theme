@@ -514,18 +514,23 @@
 .unread-messages-divider::after { background: var(--openbot-border-strong); }
 
 /* ---------- 5. 上下文 / token 胶囊：输入框正上方，无边框 ---------- */
+/* Both the native button and the metrics text share the same centerline. */
+:is(.conversation-panel, .side-thread-panel) .composer-wrap {
+  --skin-metrics-height: 32px;
+  --skin-context-height: 24px;
+}
 /* Leave room for native banners only when a banner is present. */
-.conversation-panel .composer-stack { background: none; }
-.conversation-panel .composer-stack:not(:has(> :not(.agent-queue-slot), > .agent-queue-slot > .agent-queue-slot-inner > *)) {
+:is(.conversation-panel, .side-thread-panel) .composer-stack { background: none; }
+:is(.conversation-panel, .side-thread-panel) .composer-stack:not(:has(> :not(.agent-queue-slot), > .agent-queue-slot > .agent-queue-slot-inner > *)) {
   padding: 0;
   margin: 0;
 }
-.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer-stack {
+:is(.conversation-panel, .side-thread-panel) .composer-wrap:has(> .skin-metrics) > .composer-stack {
   --composer-stack-overlap: 0px;
   margin-block-end: 0;
   padding-block-end: 0;
 }
-.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer-stack:has(
+:is(.conversation-panel, .side-thread-panel) .composer-wrap:has(> .skin-metrics) > .composer-stack:has(
   > .composer-notice:not([data-leaving]),
   > .composer-reply-preview,
   > .context-compaction-notice:not([data-leaving]),
@@ -533,36 +538,36 @@
 ) {
   margin-block-end: 6px;
 }
-.conversation-panel .composer:has(.context-meter-trigger) { margin-block-start: 32px; }
-.conversation-panel .composer-wrap:has(> .skin-metrics) > .composer { margin-block-start: 0; }
-.conversation-panel .skin-metrics {
+:is(.conversation-panel, .side-thread-panel) .composer:has(.context-meter-trigger) { margin-block-start: var(--skin-metrics-height); }
+:is(.conversation-panel, .side-thread-panel) .composer-wrap:has(> .skin-metrics) > .composer { margin-block-start: 0; }
+:is(.conversation-panel, .side-thread-panel) .skin-metrics {
   display: flex;
-  min-height: 32px;
+  min-height: var(--skin-metrics-height);
   box-sizing: border-box;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
-  padding: 0 8px 4px;
+  padding-inline: 8px;
   padding-inline-start: calc(8px + var(--skin-context-reserve, 0px));
   color: var(--openbot-text-secondary);
   font-size: 11px;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.conversation-panel .skin-metrics > span {
+:is(.conversation-panel, .side-thread-panel) .skin-metrics > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.conversation-panel .composer .context-meter-trigger {
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger {
   position: absolute;
-  inset-block-end: calc(100% + 5px);
+  inset-block-end: calc(100% + (var(--skin-metrics-height) - var(--skin-context-height)) / 2);
   inset-inline-start: 8px;
   display: inline-flex;
   width: max-content;
   max-width: min(65%, calc(100% - 112px));
-  height: 25px;
+  height: var(--skin-context-height);
   gap: 6px;
   align-items: center;
   padding-inline: 8px;
@@ -570,16 +575,17 @@
   color: var(--openbot-text-secondary);
   white-space: nowrap;
   font-size: 11px;
+  line-height: 1.25;
 }
-.conversation-panel .composer .context-meter-trigger:after {
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger:after {
   overflow: hidden;
   text-overflow: ellipsis;
   content: attr(aria-label) / "";
 }
-.conversation-panel .composer .context-meter-trigger[data-skin-context-count]:after {
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger[data-skin-context-count]:after {
   content: attr(aria-label) " · " attr(data-skin-context-count) / "";
 }
-.conversation-panel .composer .context-meter-trigger > .context-meter-ring { width: 13px; height: 13px; flex: none; }
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger > .context-meter-ring { width: 13px; height: 13px; flex: none; }
 .context-meter-ring { width: 13px; opacity: 0.9; }
 .context-meter-percent { color: var(--openbot-text-primary); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .context-meter-tokens { color: var(--openbot-text-dim); font-family: var(--openbot-font-mono, ui-monospace, monospace); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -612,7 +618,7 @@
 
 /* ---------- 6. 输入框：单个全圆角胶囊 ---------- */
 /* The colored surface starts at the editor, with controls below it. */
-.conversation-panel .composer-wrap {
+:is(.conversation-panel, .side-thread-panel) .composer-wrap {
   border: 0;
   padding: 0 22px 15px;
   background: transparent;
@@ -624,7 +630,7 @@
 .app-frame.app-frame-sidebar-closed .conversation-panel > .composer-wrap {
   padding-inline-start: 54px;
 }
-.conversation-panel .composer {
+:is(.conversation-panel, .side-thread-panel) .composer {
   box-sizing: border-box;
   width: 100%;
   min-height: 46px;
@@ -634,20 +640,20 @@
   background: var(--openbot-bg-control);
   box-shadow: none;
 }
-.conversation-panel .composer:focus-within { background: var(--openbot-bg-control-hover); }
-.conversation-panel .composer-input-label,
-.conversation-panel .composer-editor-root,
-.conversation-panel .composer-editor-surface { min-height: 28px; }
-.conversation-panel .composer-editor-placeholder {
+:is(.conversation-panel, .side-thread-panel) .composer:focus-within { background: var(--openbot-bg-control-hover); }
+:is(.conversation-panel, .side-thread-panel) .composer-input-label,
+:is(.conversation-panel, .side-thread-panel) .composer-editor-root,
+:is(.conversation-panel, .side-thread-panel) .composer-editor-surface { min-height: 28px; }
+:is(.conversation-panel, .side-thread-panel) .composer-editor-placeholder {
   color: var(--openbot-text-secondary);
   font-size: 14px;
 }
-.conversation-panel .composer-primary-actions .ui-button:not(.context-meter-trigger) {
+:is(.conversation-panel, .side-thread-panel) .composer-primary-actions .ui-button:not(.context-meter-trigger) {
   background: transparent;
   color: var(--openbot-text-secondary);
 }
-.conversation-panel .composer-primary-actions .ui-button:focus-visible { outline: 2px solid var(--openbot-accent); }
-.conversation-panel .composer-toolbar > .composer-button { background: transparent; }
+:is(.conversation-panel, .side-thread-panel) .composer-primary-actions .ui-button:focus-visible { outline: 2px solid var(--openbot-accent); }
+:is(.conversation-panel, .side-thread-panel) .composer-toolbar > .composer-button { background: transparent; }
 
 /* The original picker and its portal stay under native control. */
 .conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker {
