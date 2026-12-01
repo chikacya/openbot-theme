@@ -23,6 +23,8 @@
   --openbot-accent-soft: rgba(59, 130, 246, 0.16);
   --openbot-radius-grouped: 16px;
   --skin-glass: rgba(30, 31, 35, 0.88);
+  --skin-glass-sheen: linear-gradient(155deg, rgb(255 255 255 / 15%), rgb(255 255 255 / 3%) 47%, rgb(0 0 0 / 13%));
+  --skin-glass-edge: rgb(255 255 255 / 15%);
   --skin-sidebar-surface: #121315;
   --skin-drawer-glass: rgba(29, 30, 34, 0.96);
   --skin-ring: rgba(255, 255, 255, 0.14);
@@ -50,6 +52,8 @@
   --openbot-accent-text: #2f6fe4;
   --openbot-accent-soft: rgba(47, 111, 228, 0.12);
   --skin-glass: rgba(249, 249, 251, 0.88);
+  --skin-glass-sheen: linear-gradient(155deg, rgb(255 255 255 / 94%), rgb(255 255 255 / 26%) 47%, rgb(161 168 189 / 13%));
+  --skin-glass-edge: rgb(255 255 255 / 90%);
   --skin-sidebar-surface: #f8f8fa;
   --skin-drawer-glass: rgba(253, 253, 254, 0.97);
   --skin-ring: rgba(22, 24, 29, 0.12);
@@ -790,7 +794,7 @@
   pointer-events: auto;
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button):is(:hover, :focus-visible, [aria-expanded="true"]) {
-  background: var(--openbot-bg-control-hover);
+  background-color: var(--openbot-bg-control-hover);
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button) > svg {
   width: 19px;
@@ -828,7 +832,8 @@
   /* The native tab shape clears this fill when the main conversation is selected. */
   background-color: var(--skin-glass) !important;
   color: var(--openbot-text-primary);
-  box-shadow: inset 0 1px rgb(255 255 255 / 6%);
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge);
 }
 .conversation-panel > .conversation-header:has(.conversation-title) > .tab-shape { display: none; }
 .conversation-header .conversation-title h1 { overflow: hidden; }
@@ -847,11 +852,12 @@
   border: 1px solid var(--skin-ring);
   border-radius: 999px;
   background: var(--skin-glass);
+  background-image: var(--skin-glass-sheen);
   color: var(--openbot-text-primary);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 9%);
+  box-shadow: inset 0 1px var(--skin-glass-edge), 0 2px 6px rgb(0 0 0 / 9%);
 }
 :root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button:is(:hover, [aria-expanded="true"]) {
-  background: var(--openbot-bg-control-hover);
+  background-color: var(--openbot-bg-control-hover);
 }
 :root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button > svg {
   width: 17px;
@@ -906,7 +912,8 @@
   border-start-end-radius: 999px;
   border-end-end-radius: 999px;
   background: var(--skin-glass);
-  box-shadow: inset 0 1px rgb(255 255 255 / 6%);
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge);
 }
 .conversation-header .agent-threads-header .agent-threads-tabs-area {
   min-width: 0;
@@ -960,7 +967,12 @@
   transform: none;
   box-shadow: 0 4px 12px color-mix(in srgb, var(--openbot-accent) 36%, transparent);
 }
-.conversation-panel > :is(.browser-panel,.settings-panel,.side-panel-header) {
+/* The native header clips around the toggle. Let it and the body share
+   the same backing rather than painting the clipped header separately. */
+:root .app-window .conversation-panel.browser-panel-active:not(.side-panel-maximized) > :is(.browser-panel,.settings-panel,.side-panel-header) {
+  background-color: transparent;
+}
+:root .app-window .conversation-panel.side-panel-maximized > :is(.browser-panel,.settings-panel,.side-panel-header) {
   background-color: var(--openbot-bg-sheet);
 }
 :root .app-window .app-frame > .sidebar {
@@ -995,6 +1007,19 @@
 }
 .skin-inspector-name { margin: -6px 0 8px; text-align: center; font-size: 14px; font-weight: 600; }
 .conversation-panel > .side-panel-header .side-panel-tabs { justify-content: center; }
+
+/* Static highlights add depth without sampling the scrolling backdrop. */
+:is(
+  .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-search-trigger,
+  .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-new-button,
+  .app-window > .window-rail > .skin-rail-toggle
+) {
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge), 0 2px 6px rgb(0 0 0 / 9%);
+}
+/* OpenBot already fades out the old root in this transition. Capture just
+   the native named pane and toggle instead of an untouched full-window layer. */
+html:active-view-transition-type(side-panel-close) { view-transition-name: none; }
 .conversation-panel > .settings-panel .settings-link-group-inset,
 .conversation-panel > .settings-panel .agent-routine-row,
 .agent-dock-panel [class*="routine-list"] > li {
