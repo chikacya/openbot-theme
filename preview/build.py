@@ -221,7 +221,7 @@ def rail_html(attr):
   </div>
   <div class="window-rail-end">
     <div class="window-rail-group">
-    <button type="button" class="window-rail-button window-rail-usage" aria-label="账号用量"><span class="window-rail-usage-ring" style="width:30px;height:30px;border-radius:50%;background:conic-gradient(#2ea36a 62%,rgba(255,255,255,.1) 0)"></span></button>
+    <button type="button" class="window-rail-button window-rail-usage" aria-label="ChatGPT 账号用量" data-skin-usage-name="ChatGPT" data-skin-usage-value="62%"></button>
     <button type="button" class="window-rail-button" aria-label="媒体额度">{ic('credits')}</button>
     <button type="button" class="window-rail-button" aria-label="市场">{ic('market')}</button>
     <button type="button" class="window-rail-button" aria-label="帮助">{ic('help')}</button>

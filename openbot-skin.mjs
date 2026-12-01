@@ -135,7 +135,7 @@ async function connect(port, id) {
   };
 }
 
-function attachConversationMetrics(style) {
+function attachConversationMetrics(style, updateChrome) {
   const agent = window.openbot?.agent;
   const panes = new Map();
   let serverButton;
@@ -248,7 +248,8 @@ function attachConversationMetrics(style) {
       const scroller = panel.querySelector(composer.matches(".agent-thread-composer")
         ? ":scope > .agent-thread-scroll"
         : ":scope > .conversation-scroll:not(.agent-thread-scroll)");
-      const stream = [...(scroller?.querySelectorAll(".message-entry-agent [data-streaming], .message-entry-agent[data-streaming]") ?? [])].at(-1);
+      const streams = scroller?.querySelectorAll(".message-entry-agent [data-streaming], .message-entry-agent[data-streaming]");
+      const stream = streams?.[streams.length - 1];
       const text = stream?.querySelector(".message-markdown") ?? stream;
       if (!text) { domSample = null; return; }
       if (domSample?.element !== text) {
@@ -333,6 +334,7 @@ function attachConversationMetrics(style) {
   }
 
   function update() {
+    updateChrome();
     syncServerName();
     const row = document.querySelector(".sidebar .agent-row-active");
     const pinnedKey = row?.closest("[data-pinned-key]")?.dataset.pinnedKey;
@@ -366,9 +368,17 @@ function attachConversationMetrics(style) {
   const unsubscribe = agent?.onEvent?.(event => {
     for (const pane of panes.values()) pane.onAgentEvent(event);
   });
-  update();
-  const timer = setInterval(update, 400);
+  let timer;
+  function syncClock() {
+    clearInterval(timer);
+    if (document.hidden) return;
+    update();
+    timer = setInterval(update, 400);
+  }
+  document.addEventListener("visibilitychange", syncClock);
+  syncClock();
   style.cleanupConversationMetrics = () => {
+    document.removeEventListener("visibilitychange", syncClock);
     clearInterval(timer);
     unsubscribe?.();
     for (const pane of panes.values()) pane.dispose();
@@ -384,6 +394,27 @@ function attachFloatingChrome(style) {
   let drawer, sideIdentity, sideTitle;
   let drawerPinned = false;
   let contextHover, contextTimer;
+  const usageLabels = new WeakMap();
+  const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini" };
+  const percentage = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "percent", maximumFractionDigits: 0 });
+
+  function updateUsage() {
+    if (drawer?.getAttribute("aria-expanded") !== "true") return;
+    for (const button of drawer.parentElement.querySelectorAll(".window-rail-usage:not(.window-rail-usage-more)")) {
+      const nativeLabel = button.getAttribute("aria-label");
+      if (usageLabels.get(button) === nativeLabel) continue;
+      usageLabels.set(button, nativeLabel);
+      const provider = button.querySelector(".window-rail-usage-logo")?.dataset.provider;
+      button.dataset.skinUsageName = providerNames[provider] ?? label("账号用量", "Account usage");
+      // The native ring uses a 0–100 path. An existing track without an arc has zero remaining.
+      const windows = button.querySelectorAll(".window-rail-usage-ring > g");
+      const remaining = [...windows].map(window => {
+        const dash = window.querySelector(".window-rail-usage-arc")?.getAttribute("stroke-dasharray");
+        return dash ? Number(dash.split(/\s+/)[0]) : 0;
+      }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+      button.dataset.skinUsageValue = remaining.length ? percentage.format(Math.min(...remaining) / 100) : "—";
+    }
+  }
 
   function contextSurface(target) {
     return target instanceof Element && target.closest(".context-meter-trigger, .context-meter-popover");
@@ -422,7 +453,8 @@ function attachFloatingChrome(style) {
 
   function setDrawer(open) {
     drawer?.setAttribute("aria-expanded", String(open));
-    if (!open) drawerPinned = false;
+    if (open) updateUsage();
+    else drawerPinned = false;
   }
 
   function mountDrawer(rail) {
@@ -452,6 +484,7 @@ function attachFloatingChrome(style) {
   function update() {
     const rail = document.querySelector(".app-window > .window-rail");
     if ((rail && drawer?.parentElement !== rail) || (!rail && drawer)) mountDrawer(rail);
+    updateUsage();
     const title = document.querySelector(titleSelector);
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
     if (sideIdentity?.parentElement !== avatarPicker?.parentElement || (avatarPicker && sideTitle !== title)) {
@@ -476,15 +509,17 @@ function attachFloatingChrome(style) {
     setDrawer(false);
   }, listen);
   hoverContext();
-  update();
-  const timer = setInterval(update, 250);
   style.cleanupFloatingChrome = () => {
     events.abort();
-    clearInterval(timer);
     clearTimeout(contextTimer);
     drawer?.remove();
     sideIdentity?.remove();
+    document.querySelectorAll("[data-skin-usage-value]").forEach(button => {
+      delete button.dataset.skinUsageName;
+      delete button.dataset.skinUsageValue;
+    });
   };
+  return update;
 }
 
 function code(css) {
@@ -501,8 +536,10 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (!style.cleanupConversationMetrics) (${attachConversationMetrics.toString()})(style);
-      if (!style.cleanupFloatingChrome) (${attachFloatingChrome.toString()})(style);
+      if (!style.cleanupConversationMetrics) {
+        const updateChrome = (${attachFloatingChrome.toString()})(style);
+        (${attachConversationMetrics.toString()})(style, updateChrome);
+      }
     };
     if (document.head) mount();
     return document.getElementById(${JSON.stringify(styleId)})?.sheet?.cssRules.length ?? 0;

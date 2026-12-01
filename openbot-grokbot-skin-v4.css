@@ -23,6 +23,7 @@
   --openbot-accent-soft: rgba(59, 130, 246, 0.16);
   --openbot-radius-grouped: 16px;
   --skin-glass: rgba(30, 31, 35, 0.88);
+  --skin-sidebar-surface: #121315;
   --skin-drawer-glass: rgba(29, 30, 34, 0.96);
   --skin-ring: rgba(255, 255, 255, 0.14);
   --skin-shadow: 0 5px 18px rgb(0 0 0 / 18%);
@@ -49,6 +50,7 @@
   --openbot-accent-text: #2f6fe4;
   --openbot-accent-soft: rgba(47, 111, 228, 0.12);
   --skin-glass: rgba(249, 249, 251, 0.88);
+  --skin-sidebar-surface: #f8f8fa;
   --skin-drawer-glass: rgba(253, 253, 254, 0.97);
   --skin-ring: rgba(22, 24, 29, 0.12);
   --skin-shadow: 0 5px 18px rgb(24 27 35 / 12%);
@@ -173,7 +175,7 @@
     border: 1px solid var(--skin-ring);
     border-radius: 16px;
     background: var(--skin-drawer-glass);
-    backdrop-filter: blur(18px);
+    backdrop-filter: blur(12px);
     box-shadow: var(--skin-shadow);
     content: "";
   }
@@ -213,13 +215,22 @@
     content: attr(aria-label) / "";
   }
   .window-rail-group .window-rail-usage > :is(.window-rail-usage-ring,.window-rail-usage-logo) {
+    display: none;
+  }
+  .window-rail-group .window-rail-usage[data-skin-usage-value]::before,
+  .window-rail-group .window-rail-usage-more > .window-rail-usage-count {
     position: static;
     grid-area: 1 / 1;
+    align-self: center;
+    color: var(--openbot-text-primary);
+    font-size: 13px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
   }
-  .window-rail-group .window-rail-usage > .window-rail-usage-ring { width: 23px; height: 23px; }
-  .window-rail-group .window-rail-usage > .window-rail-usage-logo { width: 12px; height: 12px; }
+  .window-rail-group .window-rail-usage[data-skin-usage-value]::before { content: attr(data-skin-usage-value) / ""; }
   .window-rail-group .window-rail-usage::after { content: "Account usage" / ""; }
   :lang(zh) .window-rail-group .window-rail-usage::after { content: "账号用量" / ""; }
+  .window-rail-group .window-rail-usage[data-skin-usage-name]::after { content: attr(data-skin-usage-name) / ""; }
   .window-rail-group .credits-rail-chip > .credits-rail-tile { display: none; }
   .window-rail-group .credits-rail-chip > .credits-rail-count {
     grid-area: 1 / 1;
@@ -309,6 +320,7 @@
 .sidebar.sidebar-compact .agent-row:not(.sidebar-pinned-row) > .agent-row-copy { display: none; }
 .sidebar .sidebar-tabs { margin-block: 7px 8px; }
 .sidebar .sidebar-tabs-list.ui-sliding-tabs { gap: 8px; }
+.sidebar:has(.sidebar-filter-button) .sidebar-tabs-scroll { margin-inline-end: 30px; }
 .sidebar .sidebar-tabs-edit { opacity: 0; pointer-events: none; }
 .sidebar .sidebar-tabs:is(:hover,:focus-within) .sidebar-tabs-edit {
   opacity: 1;
@@ -408,19 +420,6 @@
 }
 .conversation-agent-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
 .conversation-agent-title { color: var(--openbot-text-dim); font-size: 12px; }
-/* 仅调整原生图标开关，保留其余动作的标签。 */
-.conversation-header-actions .header-panel-toggle {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--openbot-text-secondary);
-}
-.conversation-header-actions .header-panel-toggle:hover {
-  background: var(--openbot-bg-control-hover);
-  color: var(--openbot-text-primary);
-}
 .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot,.side-panel-header) .header-panel-toggle > svg {
   width: 14px;
   height: 14px;
@@ -546,8 +545,7 @@
   border-radius: 14px;
   border: 1px solid var(--openbot-border-grouped);
   background: var(--openbot-bg-chrome-glass);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(12px);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   font-size: 12px;
 }
@@ -773,14 +771,23 @@
   box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-filter-button {
-  order: -1;
-  margin-inline-end: auto;
-  width: 30px;
-  height: 30px;
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 9px);
+  inset-inline-end: 38px;
+  width: 28px;
+  height: 28px;
   border-color: transparent;
   background: transparent;
   color: var(--openbot-text-secondary);
   box-shadow: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.sidebar:not(.sidebar-compact):has(.sidebar-tabs:is(:hover, :focus-within)) > .sidebar-search-wrap > .sidebar-filter-button,
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-filter-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  opacity: 1;
+  pointer-events: auto;
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button):is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: var(--openbot-bg-control-hover);
@@ -810,7 +817,7 @@
 }
 .conversation-header .conversation-heading-group > * { pointer-events: auto; }
 .conversation-header:has(.conversation-title) > .conversation-header-actions { justify-self: end; }
-.conversation-header .conversation-title.ui-button {
+.conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button {
   max-width: 100%;
   min-width: 0;
   height: 40px;
@@ -818,44 +825,42 @@
   padding-inline: 10px 14px;
   border: 1px solid var(--skin-ring);
   border-radius: 999px;
-  background: var(--skin-glass);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--skin-shadow);
+  /* The native tab shape clears this fill when the main conversation is selected. */
+  background-color: var(--skin-glass) !important;
+  color: var(--openbot-text-primary);
+  box-shadow: inset 0 1px rgb(255 255 255 / 6%);
 }
+.conversation-panel > .conversation-header:has(.conversation-title) > .tab-shape { display: none; }
 .conversation-header .conversation-title h1 { overflow: hidden; }
 .conversation-header .conversation-title .agent-avatar { flex: none; width: 23px; height: 23px; }
-.conversation-header .conversation-title:hover { background: var(--openbot-bg-control-hover); }
+.conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button:hover { background-color: var(--openbot-bg-control-hover) !important; }
 .conversation-header .conversation-agent-title-room { display: none; }
 .conversation-header .conversation-agent-heading { grid-template-columns: minmax(0, 1fr); }
-.conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle {
-  border: 1px solid var(--skin-ring);
-  border-radius: 999px;
-  background: var(--skin-glass);
-}
-.conversation-panel .header-panel-toggle:hover { background: var(--openbot-bg-control-hover); }
-/* The native SVG stays visible in either state. The slot sits above the inspector. */
-.conversation-panel > .side-panel-toggle-slot {
-  z-index: 19;
-  height: 62px;
-}
-.conversation-panel > .side-panel-toggle-slot:has(.side-panel-toggle[aria-expanded="true"]) {
-  height: var(--left-header-height, 38px);
-}
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded] {
+:root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button {
   display: grid;
   place-items: center;
+  flex: none;
   width: 36px;
   min-inline-size: 36px;
   height: 36px;
   padding: 0;
+  border: 1px solid var(--skin-ring);
+  border-radius: 999px;
+  background: var(--skin-glass);
   color: var(--openbot-text-primary);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 9%);
 }
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle > svg {
+:root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button:is(:hover, [aria-expanded="true"]) {
+  background: var(--openbot-bg-control-hover);
+}
+:root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button > svg {
   width: 17px;
   height: 17px;
 }
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="true"] {
-  background: var(--openbot-bg-control-active);
+/* The native SVG stays visible in either state. The slot sits above the inspector. */
+.conversation-panel > .side-panel-toggle-slot {
+  z-index: 19;
+  height: 62px;
 }
 .conversation-panel:has(> .side-panel-toggle-slot) > .side-panel-header {
   --side-panel-toggle-space: 54px;
@@ -874,14 +879,12 @@
 .conversation-header .conversation-heading-group:has(> .agent-threads-header) {
   overflow: visible;
 }
-.conversation-header .conversation-heading-group > .conversation-title:has(+ .agent-threads-header) {
+.conversation-panel > .conversation-header .conversation-heading-group > .conversation-title.ui-button:has(+ .agent-threads-header) {
   flex-shrink: 1;
   visibility: visible;
-  padding-inline-end: 8px;
   border-inline-end: 0;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
-  box-shadow: none;
 }
 .conversation-header .conversation-heading-group:has(> .agent-threads-header[data-fold]) > .conversation-title h1 {
   position: static;
@@ -889,7 +892,7 @@
   height: auto;
   clip-path: none;
 }
-.conversation-header .conversation-heading-group > .conversation-title + .agent-threads-header {
+.conversation-panel > .conversation-header .conversation-heading-group > .conversation-title + .agent-threads-header {
   visibility: visible;
   flex: 0 1 auto;
   height: 40px;
@@ -903,7 +906,7 @@
   border-start-end-radius: 999px;
   border-end-end-radius: 999px;
   background: var(--skin-glass);
-  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px rgb(255 255 255 / 6%);
 }
 .conversation-header .agent-threads-header .agent-threads-tabs-area {
   min-width: 0;
@@ -939,13 +942,11 @@
 }
 :is(.conversation-panel, .side-thread-panel) .composer {
   background: var(--skin-glass);
-  backdrop-filter: blur(16px);
   box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
 }
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger,
 .context-meter-popover {
   background: var(--skin-drawer-glass);
-  backdrop-filter: blur(16px);
   box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
 }
 :is(.conversation-panel, .side-thread-panel) .scroll-to-latest[data-new-messages] {
@@ -961,6 +962,14 @@
 }
 .conversation-panel > :is(.browser-panel,.settings-panel,.side-panel-header) {
   background-color: var(--openbot-bg-sheet);
+}
+:root .app-window .app-frame > .sidebar {
+  background-color: var(--skin-sidebar-surface);
+}
+.app-window .app-frame > .sidebar > .sidebar-topbar {
+  border-block-end: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .sidebar:not(.sidebar-compact) {
   box-shadow: inset -1px 0 var(--openbot-border-strong);
