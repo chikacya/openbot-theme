@@ -139,25 +139,27 @@ function attachConversationMetrics(style, updateChrome) {
   const agent = window.openbot?.agent;
   const panes = new Map();
   let serverButton;
+  let frame = 0;
 
   function createPane(wrap) {
     const panel = wrap.parentElement;
-    let locale, countFormat;
+    let locale, countFormat, zh;
     let selectedAgent, selectedTask, contextButton;
     let selectedThread, selectedUsage;
     let metrics, context, speed;
+    let composer, conversation;
     let turnId, eventTime, eventTokens, eventWindow;
     let live = false;
     let lastRate = 0;
     let domSample;
-    const contextResize = new ResizeObserver(([entry]) => {
-      if (entry.target === contextButton) reserveContextSpace();
+    let rateTimer, rateDeadline = Infinity;
+    const contextResize = new ResizeObserver(entries => {
+      const entry = entries.find(entry => entry.target === contextButton);
+      if (entry) reserveContextSpace(entry.borderBoxSize[0].inlineSize);
     });
 
-    function reserveContextSpace() {
-      if (!metrics) return;
-      const width = contextButton?.getBoundingClientRect().width ?? 0;
-      metrics.style.setProperty("--skin-context-reserve", width ? `${Math.ceil(width) + 8}px` : "0px");
+    function reserveContextSpace(width) {
+      metrics?.style.setProperty("--skin-context-reserve", width ? `${Math.ceil(width) + 8}px` : "0px");
     }
 
     function followContextButton(button) {
@@ -165,8 +167,8 @@ function attachConversationMetrics(style, updateChrome) {
         if (contextButton) delete contextButton.dataset.skinContextCount;
         contextResize.disconnect();
         contextButton = button;
-        if (button) contextResize.observe(button);
-        reserveContextSpace();
+        if (button) contextResize.observe(button, { box: "border-box" });
+        else reserveContextSpace(0);
       }
     }
 
@@ -187,11 +189,19 @@ function attachConversationMetrics(style, updateChrome) {
     function readContext(snapshot) {
       if (!selectedThread || !selectedAgent) return;
       const states = selectedTask ? snapshot?.threadContextStates : snapshot?.contextStates;
-      selectedUsage = states?.find(state => state.agentId === selectedAgent &&
+      const usage = states?.find(state => state.agentId === selectedAgent &&
         state.threadId === selectedThread)?.usage;
+      if (usage?.usedTokens !== selectedUsage?.usedTokens ||
+          usage?.windowTokens !== selectedUsage?.windowTokens || usage?.estimated !== selectedUsage?.estimated) {
+        selectedUsage = usage;
+        if (!document.hidden) renderContext();
+      }
       const activeTurn = snapshot?.activeTurns?.find(turn => turn.agentId === selectedAgent &&
         turn.threadId === selectedThread);
-      if (activeTurn && activeTurn.turnId !== turnId) startTurn(activeTurn.turnId);
+      if (activeTurn && activeTurn.turnId !== turnId) {
+        startTurn(activeTurn.turnId);
+        scheduleRate();
+      }
     }
 
     function onAgentEvent(event) {
@@ -201,8 +211,14 @@ function attachConversationMetrics(style, updateChrome) {
       if (!selectedAgent || turn.agentId !== selectedAgent) return;
       const matchesTask = selectedTask && event.taskId === selectedTask;
       if (!matchesTask && (!selectedThread || turn.threadId !== selectedThread)) return;
-      if (turn.type === "turn-started") startTurn(turn.turnId);
-      if (turn.type === "turn-completed" && turn.turnId === turnId && !turn.continues) live = false;
+      if (turn.type === "turn-started") {
+        startTurn(turn.turnId);
+        scheduleRate();
+      }
+      if (turn.type === "turn-completed" && turn.turnId === turnId && !turn.continues) {
+        live = false;
+        scheduleRate();
+      }
       if (!output || !turn.delta || typeof turn.delta !== "string") return;
       if (turn.turnId !== turnId) startTurn(turn.turnId);
       live = true;
@@ -216,6 +232,7 @@ function attachConversationMetrics(style, updateChrome) {
       if (now - oldest.time >= 250) {
         lastRate = Math.max(1, Math.round((eventTokens - oldest.tokens) * 1000 / (now - oldest.time)));
       }
+      scheduleRate();
     }
 
     function syncConversation(agentId, taskId) {
@@ -226,6 +243,7 @@ function attachConversationMetrics(style, updateChrome) {
       selectedUsage = null;
       startTurn(null);
       live = false;
+      const selection = conversation = {};
       if (!agentId || !agent) return;
 
       void (async () => {
@@ -235,11 +253,14 @@ function attachConversationMetrics(style, updateChrome) {
         const threadId = taskId
           ? task?.threadId
           : (await agent.listAgents?.())?.find(row => row.id === agentId)?.threadId;
-        if (selectedAgent !== agentId || selectedTask !== taskId) return;
+        if (conversation !== selection) return;
         selectedThread = threadId;
-        if (task?.activeTurnId && !turnId) startTurn(task.activeTurnId);
+        if (task?.activeTurnId && !turnId) {
+          startTurn(task.activeTurnId);
+          scheduleRate();
+        }
         const snapshot = await agent.getRuntimeSnapshot?.();
-        if (selectedAgent === agentId && selectedTask === taskId && snapshot) readContext(snapshot);
+        if (conversation === selection && snapshot) readContext(snapshot);
       })().catch(() => {});
     }
 
@@ -254,20 +275,27 @@ function attachConversationMetrics(style, updateChrome) {
       if (!text) { domSample = null; return; }
       if (domSample?.element !== text) {
         lastRate = 0;
-        domSample = { element: text, tokens: estimate(text.textContent ?? ""), time: now };
+        const content = text.textContent ?? "";
+        domSample = { element: text, content, tokens: estimate(content), time: now };
         return;
       }
       if (now - domSample.time >= 650) {
-        const tokens = estimate(text.textContent ?? "");
+        const content = text.textContent ?? "";
+        const tokens = content.startsWith(domSample.content)
+          ? domSample.tokens + estimate(content.slice(domSample.content.length))
+          : estimate(content);
         const delta = tokens - domSample.tokens;
         if (delta > 0) lastRate = Math.max(1, Math.round(delta * 1000 / (now - domSample.time)));
-        domSample = { element: text, tokens, time: now };
+        domSample = { element: text, content, tokens, time: now };
       }
     }
 
-    function update(composer, agentId, taskId) {
+    function update(nextComposer, agentId, taskId) {
+      const changed = nextComposer !== composer || agentId !== selectedAgent || taskId !== selectedTask;
+      composer = nextComposer;
       syncConversation(agentId, taskId);
-      if (!metrics || metrics.nextElementSibling !== composer) {
+      const rebuilt = metrics?.nextElementSibling !== composer;
+      if (rebuilt) {
         metrics?.remove();
         metrics = document.createElement("div");
         metrics.className = "skin-metrics";
@@ -275,46 +303,84 @@ function attachConversationMetrics(style, updateChrome) {
         speed = document.createElement("span");
         metrics.append(context, speed);
         composer.before(metrics);
-        reserveContextSpace();
+        // A re-render can replace the metrics node without replacing the native button.
+        if (contextButton) {
+          contextResize.unobserve(contextButton);
+          contextResize.observe(contextButton, { box: "border-box" });
+        }
       }
       const language = document.documentElement.lang || undefined;
       if (!countFormat || locale !== language) {
         locale = language;
         countFormat = new Intl.NumberFormat(language, { notation: "compact" });
+        zh = language?.startsWith("zh");
       }
-      const zh = language?.startsWith("zh");
-      const contextLabel = zh ? "上下文" : "Context";
-      const rateLabel = zh ? "生成速度" : "Output speed";
       const tip = zh ? "按收到的输出文字估算" : "Estimated from the text received";
       if (speed.title !== tip) speed.title = tip;
-      const button = composer.querySelector(".context-meter-trigger");
-      followContextButton(button);
+      followContextButton(composer.querySelector(".context-meter-trigger"));
+      renderContext();
+      if (changed || rebuilt) renderRate();
+    }
+
+    function renderContext() {
+      if (!metrics) return;
       const used = selectedUsage?.usedTokens;
       const total = selectedUsage?.windowTokens;
       const usage = Number.isFinite(used) && total > 0
         ? `${selectedUsage.estimated ? "≈ " : ""}${countFormat.format(used)} / ${countFormat.format(total)}` : "";
-      if (button) {
-        if (usage && button.dataset.skinContextCount !== usage) button.dataset.skinContextCount = usage;
-        else if (!usage) delete button.dataset.skinContextCount;
+      if (contextButton?.dataset.skinContextCount !== usage && contextButton) {
+        if (usage) contextButton.dataset.skinContextCount = usage;
+        else if (contextButton.hasAttribute("data-skin-context-count")) delete contextButton.dataset.skinContextCount;
       }
-      context.hidden = Boolean(button);
-      const contextText = `${contextLabel} ${usage || "—"}`;
+      const hidden = Boolean(contextButton);
+      if (context.hidden !== hidden) context.hidden = hidden;
+      const contextText = `${zh ? "上下文" : "Context"} ${usage || "—"}`;
       if (context.textContent !== contextText) context.textContent = contextText;
+    }
 
+    function pause() {
+      clearTimeout(rateTimer);
+      rateDeadline = Infinity;
+    }
+
+    // Coalesce token deltas. Idle panes have no timers and never scan message text.
+    function scheduleRate(delay = 350) {
+      if (!composer || document.hidden) return;
+      const deadline = performance.now() + delay;
+      if (deadline >= rateDeadline) return;
+      clearTimeout(rateTimer);
+      rateDeadline = deadline;
+      rateTimer = setTimeout(() => {
+        rateDeadline = Infinity;
+        renderRate();
+      }, delay);
+    }
+
+    function renderRate() {
+      pause();
       const now = performance.now();
       updateRateFromRenderer(composer, now);
       const receiving = (live && (!eventTime || now - eventTime < 3500)) || Boolean(domSample);
       const value = lastRate > 0
         ? `${receiving ? "" : (zh ? "上次 " : "Last ")}≈ ${lastRate} tok/s`
         : (receiving ? (zh ? "等待输出" : "Waiting for text") : "—");
-      if (speed.textContent !== `${rateLabel} ${value}`) speed.textContent = `${rateLabel} ${value}`;
+      const rateText = `${zh ? "生成速度" : "Output speed"} ${value}`;
+      if (speed.textContent !== rateText) speed.textContent = rateText;
+      if (domSample) scheduleRate(700);
+      else if (receiving && eventTime) scheduleRate(Math.max(1, 3500 - (now - eventTime)));
     }
 
     return {
       update,
       onAgentEvent,
+      pause,
+      resume: renderRate,
+      streamChanged(scroller) {
+        if (scroller.parentElement === panel && !eventTime) scheduleRate();
+      },
       dispose() {
-        selectedAgent = selectedTask = null;
+        conversation = null;
+        pause();
         followContextButton(null);
         metrics?.remove();
       },
@@ -368,18 +434,70 @@ function attachConversationMetrics(style, updateChrome) {
   const unsubscribe = agent?.onEvent?.(event => {
     for (const pane of panes.values()) pane.onAgentEvent(event);
   });
-  let timer;
-  function syncClock() {
-    clearInterval(timer);
-    if (document.hidden) return;
-    update();
-    timer = setInterval(update, 400);
+  function requestUpdate() {
+    if (frame || document.hidden) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
   }
-  document.addEventListener("visibilitychange", syncClock);
-  syncClock();
+
+  // Watch shell changes, ignoring mutations within messages and the editable input.
+  const shell = "#root, .app-window, .app-frame, .app-frame-panes, .server-connection-workspace, .server-connection-content, " +
+    ".window-rail, .window-rail-group, .window-rail-server-slot, " +
+    ".sidebar, .sidebar-topbar, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, " +
+    ".conversation-panel, .conversation-header, .conversation-heading-group, .conversation-agent-name, " +
+    ".agent-threads-tabs, .side-panel-tabs, .side-thread-panel, .composer-wrap, .composer, " +
+    ".composer-toolbar, .composer-primary-actions, .settings-panel, .agent-settings-avatar-picker";
+  const observer = new MutationObserver(records => {
+    if (document.hidden) return;
+    for (const record of records) {
+      const target = record.target;
+      if (record.type === "childList") {
+        if (target.matches?.(shell)) requestUpdate();
+        if (target.matches?.(".conversation-live, .virtual-chat-list, .virtual-chat-row, .message-entry-agent")) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element) || !node.matches("[data-streaming]") && !node.querySelector("[data-streaming]")) continue;
+            const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
+            if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
+            break;
+          }
+        }
+      } else if (record.type === "characterData" && target.parentElement?.matches(".conversation-agent-name")) {
+        requestUpdate();
+      } else if (record.attributeName === "data-streaming") {
+        const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
+        if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
+      } else if (record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
+          ".sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, html")) {
+        requestUpdate();
+      }
+    }
+  });
+  function syncVisibility() {
+    if (document.hidden) {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      for (const pane of panes.values()) pane.pause();
+    } else {
+      observer.observe(document.getElementById("root") ?? document.body, {
+        childList: true, characterData: true, subtree: true, attributes: true,
+        attributeFilter: ["aria-pressed", "aria-selected", "data-selected", "data-thread-id", "inert",
+          "title", "aria-label", "stroke-dasharray", "data-streaming"] });
+      observer.observe(document.documentElement, { attributeFilter: ["lang"] });
+      update();
+      for (const pane of panes.values()) pane.resume();
+    }
+  }
+  document.addEventListener("visibilitychange", syncVisibility);
+  if (document.body) syncVisibility();
+  else document.addEventListener("DOMContentLoaded", syncVisibility, { once: true });
   style.cleanupConversationMetrics = () => {
-    document.removeEventListener("visibilitychange", syncClock);
-    clearInterval(timer);
+    document.removeEventListener("visibilitychange", syncVisibility);
+    document.removeEventListener("DOMContentLoaded", syncVisibility);
+    observer.disconnect();
+    cancelAnimationFrame(frame);
     unsubscribe?.();
     for (const pane of panes.values()) pane.dispose();
     if (serverButton) delete serverButton.dataset.skinServerName;
@@ -391,28 +509,27 @@ function attachFloatingChrome(style) {
   const listen = { signal: events.signal };
   const titleSelector = ".conversation-panel > .conversation-header .conversation-title";
   const label = (chinese, english) => document.documentElement.lang.startsWith("zh") ? chinese : english;
-  let drawer, sideIdentity, sideTitle;
+  let drawer, sideIdentity;
   let drawerPinned = false;
+  const drawerRails = new WeakSet();
   let contextHover, contextTimer;
-  const usageLabels = new WeakMap();
   const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini" };
   const percentage = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: "percent", maximumFractionDigits: 0 });
 
   function updateUsage() {
     if (drawer?.getAttribute("aria-expanded") !== "true") return;
     for (const button of drawer.parentElement.querySelectorAll(".window-rail-usage:not(.window-rail-usage-more)")) {
-      const nativeLabel = button.getAttribute("aria-label");
-      if (usageLabels.get(button) === nativeLabel) continue;
-      usageLabels.set(button, nativeLabel);
       const provider = button.querySelector(".window-rail-usage-logo")?.dataset.provider;
-      button.dataset.skinUsageName = providerNames[provider] ?? label("账号用量", "Account usage");
+      const name = providerNames[provider] ?? label("账号用量", "Account usage");
+      if (button.dataset.skinUsageName !== name) button.dataset.skinUsageName = name;
       // The native ring uses a 0–100 path. An existing track without an arc has zero remaining.
       const windows = button.querySelectorAll(".window-rail-usage-ring > g");
       const remaining = [...windows].map(window => {
         const dash = window.querySelector(".window-rail-usage-arc")?.getAttribute("stroke-dasharray");
         return dash ? Number(dash.split(/\s+/)[0]) : 0;
       }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
-      button.dataset.skinUsageValue = remaining.length ? percentage.format(Math.min(...remaining) / 100) : "—";
+      const value = remaining.length ? percentage.format(Math.min(...remaining) / 100) : "—";
+      if (button.dataset.skinUsageValue !== value) button.dataset.skinUsageValue = value;
     }
   }
 
@@ -468,9 +585,12 @@ function attachFloatingChrome(style) {
     drawer.addEventListener("pointerenter", event => {
       if (event.pointerType === "mouse") setDrawer(true);
     }, listen);
-    rail.addEventListener("pointerleave", () => {
-      if (!drawerPinned && !rail.contains(document.activeElement)) setDrawer(false);
-    }, listen);
+    if (!drawerRails.has(rail)) {
+      drawerRails.add(rail);
+      rail.addEventListener("pointerleave", () => {
+        if (!drawerPinned && !rail.contains(document.activeElement)) setDrawer(false);
+      }, listen);
+    }
     drawer.addEventListener("click", () => {
       if (drawerPinned) setDrawer(false);
       else {
@@ -487,17 +607,19 @@ function attachFloatingChrome(style) {
     updateUsage();
     const title = document.querySelector(titleSelector);
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
-    if (sideIdentity?.parentElement !== avatarPicker?.parentElement || (avatarPicker && sideTitle !== title)) {
+    if (sideIdentity?.previousElementSibling !== avatarPicker) {
       sideIdentity?.remove();
       sideIdentity = null;
       if (avatarPicker && title) {
         sideIdentity = document.createElement("div");
         sideIdentity.className = "skin-inspector-name";
-        sideIdentity.textContent = title.querySelector(".conversation-agent-name")?.textContent?.trim() ?? "";
         avatarPicker.after(sideIdentity);
       }
     }
-    sideTitle = title;
+    if (sideIdentity) {
+      const name = title?.querySelector(".conversation-agent-name")?.textContent?.trim() ?? "";
+      if (sideIdentity.textContent !== name) sideIdentity.textContent = name;
+    }
   }
 
   document.addEventListener("pointerdown", event => {

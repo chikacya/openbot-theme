@@ -64,10 +64,13 @@
 
 /* ---------- 2. Workspace drawer and server footer ---------- */
 .app-frame > .sidebar { anchor-name: --openbot-sidebar; }
+.app-frame > .server-rail { anchor-name: --openbot-server-rail; }
 @scope (.app-window > .window-rail) {
   :scope {
-    --skin-rail-width: min(100vw, anchor-size(width, 272px));
-    --skin-drawer-width: min(100vw, max(224px, var(--skin-rail-width)));
+    --skin-server-rail-width: anchor-size(--openbot-server-rail inline, 0px);
+    --skin-rail-width: min(100vw, calc(anchor-size(inline, 272px) + var(--skin-server-rail-width)));
+    --skin-rail-offset: 0px;
+    --skin-drawer-width: min(calc(100vw - var(--skin-rail-offset)), max(224px, var(--skin-rail-width)));
     position: fixed;
     position-anchor: --openbot-sidebar;
     inset-inline-start: 0;
@@ -179,8 +182,7 @@
     border: 1px solid var(--skin-ring);
     border-radius: 16px;
     background: var(--skin-drawer-glass);
-    backdrop-filter: blur(12px);
-    box-shadow: var(--skin-shadow);
+    box-shadow: inset 0 1px var(--skin-glass-edge), var(--skin-shadow);
     content: "";
   }
   :scope:is(:has(> .skin-rail-toggle[aria-expanded="true"]), [data-demo="open"]) > .window-rail-group,
@@ -250,7 +252,9 @@
   .window-rail-group .credits-rail-chip[data-empty] > .credits-rail-count { visibility: hidden; }
 
   .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope {
+    --skin-rail-offset: var(--skin-server-rail-width);
     --skin-rail-width: 44px;
+    inset-inline-start: anchor(start, 0px);
   }
   .app-window:has(> .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) > :scope .window-rail-server-slot {
     display: none;
@@ -283,11 +287,14 @@
 .app-window:has(> .window-rail:not([hidden])) > .app-frame > .sidebar:not(.sidebar-compact) {
   padding-block-end: 56px;
 }
-/* macOS 交通灯避让：竖栏没了，红黄绿会压到侧栏顶栏 */
+/* The server rail already reserves part of the macOS traffic-light clearance. */
 @media (min-width: 721px) {
-  .app-window:has(> .app-frame-platform-darwin) > .app-frame > .sidebar:not(.sidebar-compact) .sidebar-topbar {
-    padding-inline-start: 74px;
+  :root .app-window > .app-frame-platform-darwin > .sidebar:not(.sidebar-compact) .sidebar-topbar {
+    padding-inline-start: max(0px, calc(74px - var(--skin-topbar-server-width, 0px)));
     -webkit-app-region: drag;
+  }
+  .app-frame-platform-darwin.app-frame-with-server-rail > .sidebar {
+    --skin-topbar-server-width: var(--server-rail-width);
   }
 }
 
@@ -440,11 +447,14 @@
   padding: 10px 14px;
   border: 0;
   border-radius: 16px;
-  background: var(--openbot-bg-surface-raised);
-  color: var(--openbot-text-primary);
   font-size: 14px;
   line-height: 1.55;
   box-shadow: none;
+}
+/* OpenBot owns the fill and text contrast when it supplies a bubble color. */
+.conversation-panel .message-entry-agent .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive,.message-bubble-colored,.message-bubble-member) > .ui-bubble-content {
+  background: var(--openbot-bg-surface-raised);
+  color: var(--openbot-text-primary);
 }
 .message-attachment { border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
 .message-time { color: var(--openbot-text-dim); font-size: 11.5px; }
@@ -548,9 +558,7 @@
 .context-meter-popover {
   border-radius: 14px;
   border: 1px solid var(--openbot-border-grouped);
-  background: var(--openbot-bg-chrome-glass);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+  backdrop-filter: none;
   font-size: 12px;
 }
 .context-meter-title,
@@ -614,8 +622,11 @@
 
 /* The original picker and its portal stay under native control. */
 .conversation-panel {
+  --skin-conversation-header-height: 62px;
   --skin-model-picker-start: 22px;
   --skin-model-picker-end: 22px;
+  /* Keep the native inspector reveal and apply the chat width in one layout. */
+  transition-property: --side-panel-reveal;
 }
 .app-frame-sidebar-closed .conversation-panel { --skin-model-picker-start: 54px; }
 .conversation-panel[data-settings-panel]:not(.browser-panel-active) {
@@ -734,6 +745,13 @@
 }
 .chat-scroll-rail { opacity: 0.35; }
 .chat-scroll-rail:hover { opacity: 0.9; }
+.chat-scroll-rail-card,
+.chat-scroll-rail-card[data-open] {
+  background-color: var(--skin-drawer-glass);
+  backdrop-filter: none;
+  filter: none;
+  transition-property: opacity, transform;
+}
 
 /* ---------- 8. 侧栏收起态 ---------- */
 .sidebar-compact,
@@ -805,7 +823,7 @@
 .conversation-panel > .conversation-header:has(.conversation-title) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  height: max(62px, var(--left-header-height, 38px));
+  height: max(var(--skin-conversation-header-height), var(--left-header-height, 38px));
   background: linear-gradient(var(--openbot-bg-canvas) 75%, transparent);
 }
 .conversation-header:has(.conversation-title) > :is(.conversation-heading-group, .conversation-header-actions) {
@@ -866,7 +884,7 @@
 /* The native SVG stays visible in either state. The slot sits above the inspector. */
 .conversation-panel > .side-panel-toggle-slot {
   z-index: 19;
-  height: 62px;
+  height: var(--skin-conversation-header-height);
 }
 .conversation-panel:has(> .side-panel-toggle-slot) > .side-panel-header {
   --side-panel-toggle-space: 54px;
@@ -941,6 +959,8 @@
 
 :is(.conversation-panel, .side-thread-panel) .message-entry-user .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) > .ui-bubble-content {
   border-radius: 20px;
+}
+:is(.conversation-panel, .side-thread-panel) .message-entry-user .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive,.message-bubble-colored,.message-bubble-member) > .ui-bubble-content {
   background: var(--skin-user-bubble);
   color: var(--skin-user-text);
 }
@@ -955,6 +975,13 @@
 .context-meter-popover {
   background: var(--skin-drawer-glass);
   box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
+}
+/* 「滚动到最新」空闲态：和其他悬浮控件同样的玻璃胶囊；有新消息时保留下方蓝色提示 */
+:is(.conversation-panel, .side-thread-panel) .scroll-to-latest {
+  border-color: var(--skin-ring);
+  background-color: var(--skin-glass);
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge), var(--skin-shadow);
 }
 :is(.conversation-panel, .side-thread-panel) .scroll-to-latest[data-new-messages] {
   left: auto;
@@ -1006,7 +1033,78 @@
   border-radius: inherit;
 }
 .skin-inspector-name { margin: -6px 0 8px; text-align: center; font-size: 14px; font-weight: 600; }
-.conversation-panel > .side-panel-header .side-panel-tabs { justify-content: center; }
+/* The native docked panes and split sizing both use this header height. */
+.conversation-panel.side-panel-docked:has(> .side-panel-header) {
+  --left-header-height: var(--skin-conversation-header-height);
+}
+/* 浏览器面板右上角三个操作按钮：合并成一个玻璃胶囊，和圆形开关同高同风格 */
+.conversation-panel > .side-panel-header {
+  --skin-side-control-size: 36px;
+  --skin-side-actions-width: 0px;
+  --skin-side-tab-gutter: calc(var(--side-panel-toggle-space, 8px) - 8px + var(--skin-side-actions-width) + 2px);
+}
+.conversation-panel > .side-panel-header:has(> .side-panel-actions > .ui-button) { --skin-side-actions-width: 38px; }
+.conversation-panel > .side-panel-header:has(> .side-panel-actions > .ui-button:nth-child(2)) { --skin-side-actions-width: 68px; }
+.conversation-panel > .side-panel-header:has(> .side-panel-actions > .ui-button:nth-child(3)) { --skin-side-actions-width: 98px; }
+.conversation-panel > .side-panel-header:has(> .side-panel-actions > .ui-button:nth-child(4)) { --skin-side-actions-width: 128px; }
+.conversation-panel > .side-panel-header:has(> .side-panel-actions > .ui-button:nth-child(5)) { --skin-side-actions-width: 158px; }
+.conversation-panel > .side-panel-header .side-panel-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--skin-side-control-size);
+  padding: 0 4px;
+  border: 1px solid var(--skin-ring);
+  border-radius: 999px;
+  background: var(--skin-glass);
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge), 0 2px 6px rgb(0 0 0 / 9%);
+}
+.conversation-panel > .side-panel-header > .side-panel-actions:not(:has(> .ui-button)) { display: none; }
+.conversation-panel > .side-panel-header .side-panel-actions > .ui-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+}
+.conversation-panel > .side-panel-header .side-panel-actions > .ui-button:hover {
+  background-color: var(--openbot-bg-control-hover);
+}
+/* Balance the current right-hand controls, but keep room for a full tab. */
+.conversation-panel > .side-panel-header .side-panel-tabs {
+  height: var(--skin-side-control-size);
+  padding: 0;
+  justify-content: safe center;
+  margin-inline-start: clamp(0px,
+    calc(var(--side-panel-width, 380px) - var(--side-panel-toggle-space, 8px) - var(--skin-side-actions-width) - 150px),
+    var(--skin-side-tab-gutter));
+}
+.conversation-panel > .side-panel-header .side-panel-tab {
+  height: var(--skin-side-control-size);
+}
+.conversation-panel > .side-panel-header > .tab-shape::before,
+.conversation-panel > .side-panel-header > .tab-shape::after {
+  display: none;
+}
+.conversation-panel > .side-panel-header > .tab-shape {
+  top: calc((var(--left-header-height, 38px) - var(--skin-side-control-size)) / 2);
+  bottom: auto;
+  height: var(--skin-side-control-size);
+  border: 1px solid var(--skin-ring);
+  border-radius: 999px;
+  background: var(--skin-glass);
+  background-image: var(--skin-glass-sheen);
+  box-shadow: inset 0 1px var(--skin-glass-edge), 0 2px 6px rgb(0 0 0 / 9%);
+}
+.conversation-panel > .side-panel-header:not(:has(> .side-panel-tabs > .side-panel-tab[data-selected])) > .tab-shape {
+  display: none;
+}
+.conversation-panel > .side-panel-header .side-panel-tab .side-panel-tab-select {
+  height: var(--skin-side-control-size);
+  border-radius: 999px;
+}
 
 /* Static highlights add depth without sampling the scrolling backdrop. */
 :is(
@@ -1017,9 +1115,18 @@
   background-image: var(--skin-glass-sheen);
   box-shadow: inset 0 1px var(--skin-glass-edge), 0 2px 6px rgb(0 0 0 / 9%);
 }
-/* OpenBot already fades out the old root in this transition. Capture just
-   the native named pane and toggle instead of an untouched full-window layer. */
-html:active-view-transition-type(side-panel-close) { view-transition-name: none; }
+/* Capture the sliding pane and keep the toggle live during its exit. */
+html:active-view-transition-type(side-panel-close),
+html:active-view-transition-type(side-panel-close) .conversation-panel > .side-panel-toggle-slot {
+  view-transition-name: none;
+}
+html:active-view-transition-type(side-panel-close)::view-transition { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .conversation-panel { transition-property: none; }
+  html:active-view-transition-type(side-panel-close)::view-transition-old(*.side-panel) {
+    animation: none;
+  }
+}
 .conversation-panel > .settings-panel .settings-link-group-inset,
 .conversation-panel > .settings-panel .agent-routine-row,
 .agent-dock-panel [class*="routine-list"] > li {
