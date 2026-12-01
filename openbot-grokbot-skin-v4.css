@@ -22,13 +22,13 @@
   --openbot-accent-text: #6ba5ff;
   --openbot-accent-soft: rgba(59, 130, 246, 0.16);
   --openbot-radius-grouped: 16px;
-  --skin-glass: rgba(30, 31, 35, 0.88);
-  --skin-glass-sheen: linear-gradient(155deg, rgb(255 255 255 / 15%), rgb(255 255 255 / 3%) 47%, rgb(0 0 0 / 13%));
-  --skin-glass-edge: rgb(255 255 255 / 15%);
+  --skin-glass: rgb(34 35 38 / 94%);
+  --skin-glass-sheen: linear-gradient(to bottom, rgb(255 255 255 / 7%), transparent 75%);
+  --skin-glass-edge: rgb(255 255 255 / 6%);
   --skin-sidebar-surface: #121315;
-  --skin-drawer-glass: rgba(29, 30, 34, 0.96);
-  --skin-ring: rgba(255, 255, 255, 0.14);
-  --skin-shadow: 0 5px 18px rgb(0 0 0 / 18%);
+  --skin-drawer-glass: rgb(29 30 33 / 98%);
+  --skin-ring: rgb(255 255 255 / 9%);
+  --skin-shadow: 0 4px 14px rgb(0 0 0 / 28%);
   --skin-user-bubble: #292a2f;
   --skin-user-text: #f4f4f6;
 }
@@ -300,6 +300,8 @@
 
 /* ---------- 3. 侧栏：与画布同色、无竖分割线，只调节奏 ---------- */
 .sidebar {
+  --skin-sidebar-tool-size: 38px;
+  --skin-sidebar-tools-end: 2px;
   background: var(--openbot-bg-sidebar);
   border-inline-end: 0;
   padding-inline: 10px;
@@ -314,9 +316,11 @@
   color: var(--openbot-text-secondary);
   font-size: 13px;
 }
+.sidebar .sidebar-chat-group:is(.sidebar-section, .sidebar-waiting-group) {
+  padding-inline: 8px;
+}
 .sidebar .sidebar-section {
   margin-block-start: 12px;
-  padding-inline: 8px;
   color: var(--openbot-text-dim);
   font-size: 11px;
   font-weight: 500;
@@ -332,8 +336,11 @@
 .sidebar .sidebar-tabs { margin-block: 7px 8px; }
 .sidebar .sidebar-tabs-list.ui-sliding-tabs { gap: 8px; }
 .sidebar:has(.sidebar-filter-button) .sidebar-tabs-scroll { margin-inline-end: 30px; }
-.sidebar .sidebar-tabs-edit { opacity: 0; pointer-events: none; }
-.sidebar .sidebar-tabs:is(:hover,:focus-within) .sidebar-tabs-edit {
+.sidebar :is(.sidebar-filter-button, .sidebar-tabs-edit) { opacity: 0; pointer-events: none; }
+.sidebar:not(.sidebar-compact):has(
+  .sidebar-tabs:is(:hover, :focus-within),
+  :is(.sidebar-filter-button, .sidebar-tabs-edit):is(:hover, :focus-visible, [aria-expanded="true"])
+) :is(.sidebar-filter-button, .sidebar-tabs-edit) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -775,7 +782,8 @@
   justify-content: flex-end;
   gap: 7px;
   height: 50px;
-  padding: 4px 2px 7px;
+  padding-block: 4px 7px;
+  padding-inline: var(--skin-sidebar-tools-end);
   background: transparent;
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button) {
@@ -783,8 +791,8 @@
   display: flex;
   flex: none;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: var(--skin-sidebar-tool-size);
+  height: var(--skin-sidebar-tool-size);
   padding: 0;
   border: 1px solid var(--skin-ring);
   border-radius: 50%;
@@ -803,13 +811,6 @@
   background: transparent;
   color: var(--openbot-text-secondary);
   box-shadow: none;
-  opacity: 0;
-  pointer-events: none;
-}
-.sidebar:not(.sidebar-compact):has(.sidebar-tabs:is(:hover, :focus-within)) > .sidebar-search-wrap > .sidebar-filter-button,
-.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-filter-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  opacity: 1;
-  pointer-events: auto;
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button):is(:hover, :focus-visible, [aria-expanded="true"]) {
   background-color: var(--openbot-bg-control-hover);
@@ -819,6 +820,10 @@
   height: 19px;
 }
 .sidebar:not(.sidebar-compact) .sidebar-search-placeholder { display: none; }
+.app-window > .window-rail:not([hidden]) ~ .app-frame-edge[data-window-page-kind="agents"] > .sidebar:not(.sidebar-compact) .sidebar-topbar {
+  /* Keep the native toggle centered over the floating new-chat button. */
+  padding-inline-end: calc(var(--skin-sidebar-tools-end) + (var(--skin-sidebar-tool-size) - var(--openbot-control-sm, 28px)) / 2);
+}
 
 .conversation-panel > .conversation-header:has(.conversation-title) {
   display: grid;
@@ -905,7 +910,8 @@
 }
 .conversation-panel > .conversation-header .conversation-heading-group > .conversation-title.ui-button:has(+ .agent-threads-header) {
   flex-shrink: 1;
-  visibility: visible;
+  /* Keep the title hidden with the chat workspace on settings pages. */
+  visibility: inherit;
   border-inline-end: 0;
   border-start-end-radius: 0;
   border-end-end-radius: 0;
@@ -917,7 +923,7 @@
   clip-path: none;
 }
 .conversation-panel > .conversation-header .conversation-heading-group > .conversation-title + .agent-threads-header {
-  visibility: visible;
+  visibility: inherit;
   flex: 0 1 auto;
   height: 40px;
   min-width: 36px;
@@ -1133,4 +1139,21 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   border: 1px solid var(--skin-ring);
   border-radius: 12px;
   background: var(--skin-glass);
+}
+
+:root[data-openbot-color-scheme="dark"] {
+  --skin-sheet-sheen: linear-gradient(to bottom, rgb(255 255 255 / 3.5%), transparent 65%);
+}
+/* Keep the reflection continuous across the native title and branch buttons. */
+:root[data-openbot-color-scheme="dark"] .conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button {
+  background-image: var(--skin-glass-sheen) !important;
+}
+:root[data-openbot-color-scheme="dark"] .app-window > .window-rail::before,
+:root[data-openbot-color-scheme="dark"] :is(.conversation-panel, .side-thread-panel) .composer,
+:root[data-openbot-color-scheme="dark"] .context-meter-popover {
+  background-image: var(--skin-sheet-sheen);
+}
+:root[data-openbot-color-scheme="dark"] .context-meter-popover {
+  border-color: var(--skin-ring);
+  box-shadow: inset 0 1px var(--skin-glass-edge), var(--skin-shadow);
 }
