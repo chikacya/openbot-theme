@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md)
 
-A third-party theme for [OpenBot](https://github.com/nightly-labs/openbot), inspired by Grok Bot's UI. It adds light and dark styles, collapsible navigation, and a compact chat composer with context usage and estimated generation speed.
+A third-party theme for [OpenBot](https://github.com/nightly-labs/openbot), inspired by Grok Bot's UI. Version 5 adds neutral light and dark glass surfaces, a centered Bot avatar for switching branches, and a four-column workspace drawer. The composer shows context usage and estimated generation speed.
 
 The theme loads over the local Chrome DevTools Protocol (CDP). OpenBot's application files stay intact, and the official client continues to handle its own updates.
 

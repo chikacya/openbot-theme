@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 生成 v4 预览：真实 OpenBot 类名 + 一层"近似原生"的基底样式 + v4 皮肤原文件
+# Preview the runtime stylesheet against sample OpenBot markup.
 from html import escape
 from pathlib import Path
 
@@ -30,11 +30,12 @@ body{
 }
 .app-frame{display:flex;height:100%;align-items:stretch}
 /* 侧栏 */
-.sidebar{width:296px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+.sidebar{width:230px;flex:none;display:flex;flex-direction:column;overflow:hidden}
 .sidebar-topbar{display:flex;align-items:center;gap:8px;padding:44px 10px 6px}
 .sidebar-search-wrap{flex:1;min-width:0;display:flex;align-items:center}
 .sidebar-search-trigger{display:flex;width:100%;align-items:center;gap:8px;padding:0 10px;height:34px}
 .sidebar-search-trigger::before{content:"";width:13px;height:13px;border:1.6px solid currentColor;border-radius:50%;opacity:.65}
+.sidebar-search-trigger::after{content:"";width:6px;height:1.5px;background:currentColor;transform:translate(-7px,6px) rotate(45deg)}
 .sidebar-icon-button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--openbot-text-secondary);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 .sidebar-icon-button:hover{background:var(--openbot-bg-control-hover)}
 .sidebar-list{flex:1;overflow:auto;padding:0 2px}
@@ -53,7 +54,11 @@ body{
 .conversation-panel{flex:1;min-width:0;display:flex;flex-direction:column}
 .conversation-header{display:flex;align-items:center;gap:8px;flex:none}
 .conversation-heading-group{display:flex;align-items:center;gap:8px;min-width:0}
+.conversation-title{display:flex;align-items:center}
 .conv-ico{width:20px;height:20px;border-radius:50%;background:#3b82f6;display:grid;place-items:center;font-size:11px;color:#fff}
+.demo-agent-avatar{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:8px;background:#07876a;color:white;font-weight:650;font-size:12px}
+.demo-inspector-hero{display:grid;justify-items:center;gap:9px;margin:15px 0 12px}
+.demo-inspector-hero .demo-agent-avatar{width:56px;height:56px;border-radius:17px;font-size:24px;box-shadow:var(--skin-shadow)}
 .conversation-header-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
 .conversation-header-actions .ui-button{display:flex;align-items:center;justify-content:center}
 .thread{position:relative;flex:1;overflow:auto;padding:6px 0 18px}
@@ -65,6 +70,7 @@ body{
 .message-entry-user{justify-content:flex-end}
 .ui-bubble{display:block;max-width:620px}
 .ui-bubble-content{display:block}
+.message-entry-user .ui-bubble-content{padding:10px 14px}
 .message-attachment .thumb{width:132px;height:156px;border-radius:10px;background:#f5f5f0;
   box-shadow:0 8px 22px rgba(0,0,0,.42);padding:9px 9px 0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
 .message-attachment .thumb .h{font-size:5.5px;color:#23272b;font-weight:600;letter-spacing:.02em}
@@ -98,7 +104,7 @@ body{
 .cm-row .p{width:40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--openbot-text-dim)}
 .cm-foot{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
 /* 右栏 */
-.agent-dock-panel{width:366px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+.agent-dock-panel{width:276px;flex:none;display:flex;flex-direction:column;overflow:hidden}
 .agent-dock-panel .tabs-bar{display:flex;align-items:center}
 .agent-dock-panel-body{flex:1;overflow:auto}
 .dock-screen{height:196px;position:relative;display:flex;flex-direction:column;gap:0;padding:0}
@@ -186,6 +192,7 @@ def routines():
 
 def rail_html(attr):
     return f'''<nav class="window-rail" {attr}>
+  <button type="button" class="skin-rail-toggle" aria-label="工作区导航"></button>
   <div class="window-rail-logo">{ic('bot', 18)}</div>
   <div class="window-rail-group">
     <button type="button" class="window-rail-button" aria-label="Bot" aria-current="page">{ic('bot')}</button>
@@ -230,9 +237,13 @@ FRAME = '''
   <div class="traffic"><i></i><i></i><i></i></div>
   <div class="app-frame{frame_extra}">
     <aside class="sidebar">
-      <div class="sidebar-topbar">
-        <div class="sidebar-search-wrap"><span class="sidebar-search-trigger">搜索 Bot 或会话</span><button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="新建助手">{plus}</button></div>
-      </div>
+      <div class="sidebar-topbar"></div>
+      <div class="sidebar-search-wrap"><button type="button" class="sidebar-search-trigger" aria-label="搜索"><span class="sidebar-search-placeholder">搜索</span></button><button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="新建助手">{plus}</button></div>
+      <button type="button" class="skin-bot-trigger" data-has-branches data-pinned aria-haspopup="menu">
+        <span class="agent-avatar demo-agent-avatar">设</span><span class="skin-bot-name">界面设计</span>
+        <span class="skin-bot-state">主会话</span>
+      </button>
+      {branches}
       <div class="sidebar-list">
         <div class="sidebar-section"><span>常用协作 Bot</span><span class="sidebar-section-chevron"></span></div>
         {rows}
@@ -241,21 +252,22 @@ FRAME = '''
     <main class="conversation-panel">
       <header class="conversation-header">
         <div class="conversation-heading-group">
-          <span class="conv-ico">◐</span>
-          <span class="conversation-agent-name">界面设计</span>
-          <span class="conversation-agent-title">主线助理 · 本地</span>
+          <button type="button" class="ui-button conversation-title">
+            <span class="agent-avatar demo-agent-avatar">设</span><span class="conversation-agent-name">界面设计</span>
+          </button>
         </div>
         <div class="conversation-header-actions">
           <button type="button" class="ui-button header-panel-toggle" aria-label="设置">{gear}</button>
-          <button type="button" class="ui-button header-panel-toggle" aria-label="切换侧面板">{panel}</button>
           <div class="provider-model-picker"><button type="button" class="provider-model-trigger">示例模型 · 标准</button></div>
         </div>
       </header>
+      <div class="side-panel-toggle-slot"><button type="button" class="ui-button header-panel-toggle side-panel-toggle" aria-label="切换侧面板" aria-expanded="false">{panel}</button></div>
       <div class="thread">
         <div class="thread-meta">2 条协作消息 · 来自 <span class="mini-av">质</span> 质量巡检</div>
         <div class="thread-date">今天 08:06</div>
         <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">我更新了深浅两套预览。可以分别检查导航抽屉、消息识别度和输入框间距。</div></div></div>
-        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">这次调整了输入框上方的用量栏，并让右下角保留模型选择。助手消息采用灰色气泡，自己的消息仍跟随应用配色。</div></div></div>
+        <div class="message-entry message-entry-user"><div class="ui-bubble"><div class="ui-bubble-content">先看看分支切换和窄窗口布局。</div></div></div>
+        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">可以从主头像打开话题，右下角仍可选择模型。压窄窗口时，占位文字会自动省略。</div></div></div>
         <div class="message-entry message-entry-user"><div class="message-attachment"><div class="thumb"><div class="h">布局草图</div><div class="ph"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div></div></div>
         <div class="unread-messages-jump">↓ 6 条新消息 ✕</div>
       </div>
@@ -273,6 +285,7 @@ FRAME = '''
       </div>
     </main>
     <aside class="agent-dock-panel">
+      <div class="demo-inspector-hero"><span class="demo-agent-avatar">设</span><strong>界面设计</strong></div>
       <div class="tabs-bar" role="tablist">
         <button type="button" role="tab" aria-selected="true">详情</button>
         <button type="button" role="tab" aria-selected="false">步骤</button>
@@ -299,7 +312,23 @@ FRAME = '''
 </div>
 '''
 
-DEMO_CSS = '''<style>.app-window>.window-rail{position:absolute;inset-block-end:0;inset-inline-start:0}</style>'''
+DEMO_CSS = '''<style>
+.app-window>.window-rail{position:absolute;inset-block-end:0;inset-inline-start:0}
+.sidebar{position:relative}
+.skin-branch-popover{position:absolute!important;top:186px!important;left:12px!important;width:calc(100% - 24px);z-index:4}
+.side-panel-toggle-slot{position:absolute;inset:6px 12px auto auto;display:flex}
+.side-panel-toggle-slot .side-panel-toggle{display:flex;align-items:center;justify-content:center}
+.thread .unread-messages-jump{left:auto;right:22px;transform:none}
+.agent-dock-panel .tabs-bar{justify-content:center}
+.agent-dock-panel .routine-row{padding:8px;margin-block:5px;border:1px solid var(--skin-ring);border-radius:10px;background:var(--skin-glass)}
+</style>'''
+BRANCHES = '''<div class="skin-branch-popover"><div class="agent-threads-menu">
+  <div class="agent-threads-menu-list">
+    <button type="button" class="agent-threads-menu-item" aria-current="true">皮肤评审</button>
+    <button type="button" class="agent-threads-menu-item">任务拆分</button>
+    <button type="button" class="agent-threads-menu-item">文章撰写</button>
+  </div>
+</div></div>'''
 
 def page(scheme, rail_attr, caption, show_popover, skin):
     demo_css = DEMO_CSS
@@ -307,23 +336,23 @@ def page(scheme, rail_attr, caption, show_popover, skin):
         syms=SYMS, scheme=scheme, frame_extra="", rows=agent_rows(),
         gear=ic("gear"), panel=ic("panel"), plus=ic("plus"), send=ic("send"),
         popover=POPOVER if show_popover else "",
+        branches=BRANCHES if scheme == "light" and 'open' in rail_attr else "",
         routines=routines(), rail=rail_html(rail_attr),
     )
     return f'''<!doctype html><html lang="zh" data-openbot-color-scheme="{scheme}"><head><meta charset="utf-8">
-<title>OpenBot Skin · v4 · {caption}</title>
+<title>OpenBot Skin · v5 · {caption}</title>
 <style>{BASE}</style>
 <style>{skin}</style>
 {demo_css}
 </head><body>
-<p class="cap" style="position:fixed;left:50%;top:12px;transform:translateX(-50%);margin:0;color:rgba(255,255,255,.92);font-size:13px;letter-spacing:.02em;text-shadow:0 1px 4px rgba(0,0,0,.4)">v4 · {caption}</p>
 {block}
 </body></html>'''
 
 VARIANTS = {
-    "v4-dark-closed.html": ("dark", 'data-demo="closed"', "深色 · 左栏常态，入口栏收起", False),
-    "v4-dark-open.html": ("dark", 'data-demo="open"', "深色 · 入口栏抽屉展开，上下文浮层", True),
-    "v4-light-closed.html": ("light", 'data-demo="closed"', "浅色 · 左栏常态，入口栏收起", False),
-    "v4-light-open.html": ("light", 'data-demo="open"', "浅色 · 入口栏抽屉展开，上下文浮层", True),
+    "v5-dark-closed.html": ("dark", 'data-demo="closed"', "深色 · 常态", True),
+    "v5-dark-open.html": ("dark", 'data-demo="open"', "深色 · 抽屉展开", False),
+    "v5-light-closed.html": ("light", 'data-demo="closed"', "浅色 · 常态", False),
+    "v5-light-open.html": ("light", 'data-demo="open"', "浅色 · 抽屉和分支展开", False),
 }
 def main():
     skin = SKIN.read_text(encoding="utf-8")

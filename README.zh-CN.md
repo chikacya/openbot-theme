@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-这是为 [OpenBot](https://github.com/nightly-labs/openbot) 制作的第三方主题，视觉参考 Grok Bot UI。主题提供深浅配色、可收起的导航，以及显示上下文用量和估算生成速度的紧凑输入区。
+这是为 [OpenBot](https://github.com/nightly-labs/openbot) 制作的第三方主题，视觉参考 Grok Bot UI。v5 提供中性黑白灰玻璃配色、可切换分支的主 Bot 头像和四列工作区抽屉。输入区显示上下文用量和估算生成速度。
 
 主题通过本机 Chrome DevTools Protocol（CDP）加载。官方应用文件保持原样，OpenBot 仍由官方客户端自行更新。
 
