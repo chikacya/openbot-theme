@@ -749,205 +749,52 @@
 }
 
 /* ---------- v5. Floating search, conversation, and inspector ---------- */
-:root .app-window .app-frame .sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-topbar {
-  padding-inline-end: 76px;
-}
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap {
-  position: absolute;
-  z-index: 8;
-  inset-block-start: 3px;
-  inset-inline-end: 10px;
+/* Use the native sidebar tools on their own row, below the window controls. */
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap {
+  flex: none;
   justify-content: flex-end;
-  width: auto;
-  max-width: calc(100% - 20px);
-  padding: 0;
+  gap: 7px;
+  height: 50px;
+  padding: 4px 2px 7px;
   background: transparent;
 }
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap > .sidebar-filter-button {
-  order: -1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap > .sidebar-search-trigger {
-    transition: width 160ms ease, border-radius 160ms ease;
-  }
-}
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button) {
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button) {
   position: static;
   display: flex;
   flex: none;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 1px solid var(--skin-ring);
   border-radius: 50%;
   background: var(--skin-glass);
-  color: var(--openbot-text-secondary);
-}
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap:not(:hover, :focus-within) :is(.sidebar-search-placeholder,.sidebar-filter-button) {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  padding: 0;
-  overflow: clip;
-  clip-path: inset(50%);
-}
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) > .sidebar-search-wrap:is(:hover,:focus-within) .sidebar-search-trigger {
-  justify-content: flex-start;
-  flex-shrink: 1;
-  width: min(146px, 24vw);
-  min-width: 52px;
-  padding-inline: 9px;
-  border-radius: 999px;
-}
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) .sidebar-topbar-actions .sidebar-toggle-button {
-  margin-inline-start: auto;
-}
-.sidebar-search-placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.skin-bot-trigger {
-  position: relative;
-  display: grid;
-  flex: none;
-  align-self: center;
-  justify-items: center;
-  min-width: 0;
-  max-width: 100%;
-  margin: 17px 0 9px;
-  padding: 0 8px 5px;
-  gap: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
   color: var(--openbot-text-primary);
-  font: inherit;
-  cursor: pointer;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 8%);
 }
-.skin-bot-trigger[data-pinned]::after {
-  position: absolute;
-  inset-block-start: 51px;
-  inset-inline-start: calc(50% + 21px);
-  display: grid;
-  place-items: center;
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-filter-button {
+  order: -1;
+  margin-inline-end: auto;
+  width: 30px;
+  height: 30px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--openbot-text-secondary);
+  box-shadow: none;
+}
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button, .sidebar-filter-button):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--openbot-bg-control-hover);
+}
+.sidebar:not(.sidebar-compact) > .sidebar-search-wrap > :is(.sidebar-search-trigger, .sidebar-new-button) > svg {
   width: 19px;
   height: 19px;
-  border: 2px solid var(--openbot-bg-sidebar);
-  border-radius: 50%;
-  background: #e8a019;
-  color: #21180a;
-  font-size: 11px;
-  content: "★" / "";
 }
-.skin-bot-trigger:empty { display: none; }
-.skin-bot-trigger > .agent-avatar {
-  width: 66px;
-  height: 66px;
-  font-size: 29px;
-  border-radius: 21px;
-  box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
-}
-.skin-bot-trigger[data-has-branches] .skin-bot-name::after {
-  content: "⌄" / "";
-  margin-inline-start: 5px;
-  color: var(--openbot-text-secondary);
-}
-.skin-bot-name, .skin-inspector-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-}
-.skin-bot-state {
-  max-width: 100%;
-  margin-block-start: -5px;
-  overflow: hidden;
-  color: var(--openbot-text-secondary);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.skin-bot-state:empty { display: none; }
-.app-frame:has(.skin-bot-trigger[data-has-branches]) .conversation-header .agent-threads-header {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-}
-.skin-branch-popover {
-  position: fixed !important;
-  top: var(--skin-branch-top) !important;
-  left: var(--skin-branch-left) !important;
-  width: var(--skin-branch-width);
-  min-width: 0 !important;
-  transform: none !important;
-}
-.skin-branch-popover .agent-threads-menu {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  max-height: min(50vh, 340px);
-  padding: 7px;
-  border: 1px solid var(--skin-ring);
-  border-radius: 16px;
-  background: var(--skin-drawer-glass);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--skin-shadow);
-}
-.skin-branch-popover::before {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: -4px;
-  inset-inline-start: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  rotate: 45deg;
-  border: solid var(--skin-ring);
-  border-width: 1px 0 0 1px;
-  background: var(--skin-drawer-glass);
-  pointer-events: none;
-  content: "";
-}
-.skin-branch-popover .agent-threads-menu-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(max(54px, calc((100% - 10px) / 3)), 100%), 1fr));
-  gap: 5px;
-  padding-block: 4px;
-}
-.skin-branch-popover .agent-threads-menu-list > .agent-threads-menu-item {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  min-width: 0;
-  min-height: 64px;
-  padding: 6px;
-  gap: 2px;
-  border-radius: 10px;
-  background: var(--openbot-bg-control);
-}
-.skin-branch-popover .agent-threads-menu-list > .agent-threads-menu-item::before {
-  width: 25px;
-  height: 25px;
-  border-radius: 8px;
-  background: #5374d2;
-  color: #fff;
-  text-align: center;
-  line-height: 25px;
-  content: "↳" / "";
-}
-.skin-branch-popover .agent-threads-menu-list > .agent-threads-menu-item:nth-child(3n+1)::before { background: #198872; }
-.skin-branch-popover .agent-threads-menu-list > .agent-threads-menu-item:nth-child(3n+3)::before { background: #b8407e; }
-.skin-branch-popover .agent-threads-menu-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skin-branch-popover .agent-threads-menu-time { font-size: 10px; color: var(--openbot-text-secondary); }
-.skin-branch-popover .agent-threads-menu-list > .agent-threads-menu-item:is([data-highlighted], [aria-current="true"]) {
-  background: var(--openbot-bg-control-active);
-  box-shadow: inset 0 0 0 1px var(--skin-ring);
-}
+.sidebar:not(.sidebar-compact) .sidebar-search-placeholder { display: none; }
 
 .conversation-panel > .conversation-header:has(.conversation-title) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  height: max(44px, var(--left-header-height, 38px));
+  height: max(62px, var(--left-header-height, 38px));
   background: linear-gradient(var(--openbot-bg-canvas) 75%, transparent);
 }
 .conversation-header:has(.conversation-title) > :is(.conversation-heading-group, .conversation-header-actions) {
@@ -957,7 +804,8 @@
   width: 100%;
   min-width: 0;
   justify-content: center;
-  padding-inline: min(78px, 32%);
+  padding-inline: min(54px, 22%);
+  margin-inline-end: 0;
   pointer-events: none;
 }
 .conversation-header .conversation-heading-group > * { pointer-events: auto; }
@@ -965,9 +813,9 @@
 .conversation-header .conversation-title.ui-button {
   max-width: 100%;
   min-width: 0;
-  height: 34px;
-  gap: 7px;
-  padding-inline: 8px 12px;
+  height: 40px;
+  gap: 8px;
+  padding-inline: 10px 14px;
   border: 1px solid var(--skin-ring);
   border-radius: 999px;
   background: var(--skin-glass);
@@ -975,7 +823,7 @@
   box-shadow: var(--skin-shadow);
 }
 .conversation-header .conversation-title h1 { overflow: hidden; }
-.conversation-header .conversation-title .agent-avatar { flex: none; }
+.conversation-header .conversation-title .agent-avatar { flex: none; width: 23px; height: 23px; }
 .conversation-header .conversation-title:hover { background: var(--openbot-bg-control-hover); }
 .conversation-header .conversation-agent-title-room { display: none; }
 .conversation-header .conversation-agent-heading { grid-template-columns: minmax(0, 1fr); }
@@ -985,36 +833,100 @@
   background: var(--skin-glass);
 }
 .conversation-panel .header-panel-toggle:hover { background: var(--openbot-bg-control-hover); }
+/* The native SVG stays visible in either state. The slot sits above the inspector. */
+.conversation-panel > .side-panel-toggle-slot {
+  z-index: 19;
+  height: 62px;
+}
+.conversation-panel > .side-panel-toggle-slot:has(.side-panel-toggle[aria-expanded="true"]) {
+  height: var(--left-header-height, 38px);
+}
+.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded] {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-inline-size: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--openbot-text-primary);
+}
+.conversation-panel > .side-panel-toggle-slot .side-panel-toggle > svg {
+  width: 17px;
+  height: 17px;
+}
 .conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="true"] {
-  width: 30px;
-  height: 30px;
+  background: var(--openbot-bg-control-active);
 }
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="true"] > svg { display: none; }
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="true"]::before {
-  content: "×" / "";
-  font-size: 17px;
-  line-height: 1;
+.conversation-panel:has(> .side-panel-toggle-slot) > .side-panel-header {
+  --side-panel-toggle-space: 54px;
 }
-.conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="false"] {
-  height: 30px;
+.conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header:has(.conversation-title) {
+  padding-inline: 20px;
 }
-@media (min-width: 1000px) {
-  .conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header:has(.conversation-title) {
-    padding-inline: 20px;
-  }
-  .conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header .conversation-header-actions {
-    margin-inline-end: 68px;
-  }
-  .conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="false"] {
-    width: auto;
-    gap: 6px;
-    padding-inline: 9px;
-  }
-  .conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="false"]::after {
-    content: "Panel" / "";
-    font-size: 12px;
-  }
-  :lang(zh) .conversation-panel > .side-panel-toggle-slot .side-panel-toggle[aria-expanded="false"]::after { content: "面板" / ""; }
+.conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header .conversation-header-actions {
+  margin-inline-end: 32px;
+}
+
+/* Nest the native thread menu and active tab at the end of the title pill. */
+.conversation-header .conversation-heading-group:has(> .conversation-title + .agent-threads-header) {
+  gap: 0;
+}
+.conversation-header .conversation-heading-group:has(> .agent-threads-header) {
+  overflow: visible;
+}
+.conversation-header .conversation-heading-group > .conversation-title:has(+ .agent-threads-header) {
+  flex-shrink: 1;
+  visibility: visible;
+  padding-inline-end: 8px;
+  border-inline-end: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow: none;
+}
+.conversation-header .conversation-heading-group:has(> .agent-threads-header[data-fold]) > .conversation-title h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.conversation-header .conversation-heading-group > .conversation-title + .agent-threads-header {
+  visibility: visible;
+  flex: 0 1 auto;
+  height: 40px;
+  min-width: 36px;
+  max-inline-size: 34%;
+  gap: 0;
+  margin-inline-start: 0;
+  padding-inline: 2px 5px;
+  border: 1px solid var(--skin-ring);
+  border-inline-start: 0;
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+  background: var(--skin-glass);
+  backdrop-filter: blur(14px);
+}
+.conversation-header .agent-threads-header .agent-threads-tabs-area {
+  min-width: 0;
+  max-inline-size: calc(100% - 28px);
+}
+.conversation-header .agent-threads-header .agent-threads-tabs-area:not(:has(.agent-threads-tab[aria-selected="true"])),
+.conversation-header .agent-threads-header .agent-threads-tab:not([aria-selected="true"]),
+.conversation-header .agent-threads-header > .agent-threads-icon-button:not(.agent-threads-menu-button) {
+  display: none;
+}
+.conversation-header .agent-threads-header .agent-threads-tab[aria-selected="true"] {
+  width: auto;
+  min-width: 0;
+  max-width: min(130px, 15vw);
+}
+.conversation-header .agent-threads-header .agent-threads-tabs {
+  padding: 0;
+  mask-image: none;
+}
+.conversation-header .agent-threads-header .agent-threads-menu-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
 }
 
 :is(.conversation-panel, .side-thread-panel) .message-entry-user .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) > .ui-bubble-content {
@@ -1029,15 +941,6 @@
   background: var(--skin-glass);
   backdrop-filter: blur(16px);
   box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
-}
-.conversation-panel:has(> .conversation-header .provider-model-picker) > .composer-wrap { padding-block-end: 15px; }
-.conversation-panel:has(> .conversation-header .provider-model-picker) > .composer-wrap > .composer {
-  min-height: 62px;
-  padding-block-end: 25px;
-}
-.conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker {
-  inset-inline-end: calc(var(--skin-model-picker-end) + 9px);
-  inset-block-end: 21px;
 }
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger,
 .context-meter-popover {
@@ -1059,7 +962,7 @@
 .conversation-panel > :is(.browser-panel,.settings-panel,.side-panel-header) {
   background-color: var(--openbot-bg-sheet);
 }
-.sidebar:not(.sidebar-compact):has(> .skin-bot-trigger) {
+.sidebar:not(.sidebar-compact) {
   box-shadow: inset -1px 0 var(--openbot-border-strong);
 }
 .conversation-panel > :is(.browser-panel,.settings-panel) {
@@ -1081,7 +984,7 @@
   height: 100%;
   border-radius: inherit;
 }
-.skin-inspector-name { margin: -6px 0 8px; text-align: center; }
+.skin-inspector-name { margin: -6px 0 8px; text-align: center; font-size: 14px; font-weight: 600; }
 .conversation-panel > .side-panel-header .side-panel-tabs { justify-content: center; }
 .conversation-panel > .settings-panel .settings-link-group-inset,
 .conversation-panel > .settings-panel .agent-routine-row,

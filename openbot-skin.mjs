@@ -379,11 +379,9 @@ function attachConversationMetrics(style) {
 function attachFloatingChrome(style) {
   const events = new AbortController();
   const listen = { signal: events.signal };
-  const sidebarSelector = ".app-frame > .sidebar";
   const titleSelector = ".conversation-panel > .conversation-header .conversation-title";
-  const branchSelector = ".conversation-panel > .conversation-header :is(.agent-threads-menu-button,.agent-threads-switcher)";
   const label = (chinese, english) => document.documentElement.lang.startsWith("zh") ? chinese : english;
-  let drawer, hero, titleSource, branchTrigger, sideIdentity, sideTitle;
+  let drawer, sideIdentity, sideTitle;
   let drawerPinned = false;
   let contextHover, contextTimer;
 
@@ -451,99 +449,10 @@ function attachFloatingChrome(style) {
     rail.prepend(drawer);
   }
 
-  function identity(target, source) {
-    const avatar = source.querySelector(".agent-avatar");
-    const name = source.querySelector(".conversation-agent-name")?.textContent?.trim();
-    if (!avatar || !name) return;
-    const portrait = avatar.cloneNode(true);
-    portrait.setAttribute("aria-hidden", "true");
-    if (portrait.tagName === "BUTTON") portrait.tabIndex = -1;
-    const caption = document.createElement("span");
-    caption.className = "skin-bot-name";
-    caption.textContent = name;
-    const state = document.createElement("span");
-    state.className = "skin-bot-state";
-    target.replaceChildren(portrait, caption, state);
-    target.dataset.skinName = name;
-  }
-
-  function mountHero(sidebar) {
-    hero?.remove();
-    hero = sidebar && document.createElement("button");
-    if (!hero) return;
-    hero.type = "button";
-    hero.className = "skin-bot-trigger";
-    hero.addEventListener("click", () => {
-      branchTrigger = document.querySelector(branchSelector);
-      if (!branchTrigger) {
-        titleSource?.click();
-        return;
-      }
-      branchTrigger.dispatchEvent(new KeyboardEvent("keydown", {
-        key: branchTrigger.getAttribute("aria-expanded") === "true" ? "Escape" : "ArrowDown",
-        bubbles: true, cancelable: true,
-      }));
-      requestAnimationFrame(positionBranchMenu);
-    }, listen);
-    sidebar.querySelector(":scope > .sidebar-search-wrap")?.after(hero);
-  }
-
-  function positionBranchMenu() {
-    if (!hero) return;
-    const expanded = branchTrigger?.getAttribute("aria-expanded") === "true";
-    const popup = expanded && document.querySelector(".agent-threads-menu")?.parentElement;
-    const visible = Boolean(popup);
-    const wasExpanded = hero.getAttribute("aria-expanded") === "true";
-    if (hero.hasAttribute("data-has-branches")) hero.setAttribute("aria-expanded", String(visible));
-    else hero.removeAttribute("aria-expanded");
-    if (!visible) {
-      if (wasExpanded && (document.activeElement === document.body || document.activeElement === branchTrigger)) {
-        hero.focus({ preventScroll: true });
-      }
-      return;
-    }
-    const sidebar = hero.closest(sidebarSelector).getBoundingClientRect();
-    popup.classList.add("skin-branch-popover");
-    popup.style.setProperty("--skin-branch-left", `${sidebar.left + 12}px`);
-    popup.style.setProperty("--skin-branch-top", `${hero.getBoundingClientRect().bottom + 8}px`);
-    popup.style.setProperty("--skin-branch-width", `${Math.max(0, sidebar.width - 24)}px`);
-  }
-
   function update() {
     const rail = document.querySelector(".app-window > .window-rail");
     if ((rail && drawer?.parentElement !== rail) || (!rail && drawer)) mountDrawer(rail);
-    const sidebar = document.querySelector(sidebarSelector);
     const title = document.querySelector(titleSelector);
-    if (sidebar?.classList.contains("sidebar-compact") || !title?.querySelector(".agent-avatar") ||
-        !sidebar?.querySelector(":scope > .sidebar-search-wrap")) {
-      hero?.remove();
-      hero = null;
-    } else {
-      if (hero?.parentElement !== sidebar) mountHero(sidebar);
-      const trigger = document.querySelector(branchSelector);
-      hero.toggleAttribute("data-has-branches", Boolean(trigger));
-      hero.toggleAttribute("data-pinned", Boolean(sidebar.querySelector(".sidebar-pinned-row.agent-row-active")));
-      if (trigger) hero.setAttribute("aria-haspopup", "menu");
-      else hero.removeAttribute("aria-haspopup");
-      if (title !== titleSource || hero.dataset.skinName !== title.querySelector(".conversation-agent-name")?.textContent?.trim()) {
-        identity(hero, title);
-      }
-      const state = hero.querySelector(".skin-bot-state");
-      if (state) {
-        const selected = title.closest(".conversation-header").querySelector(
-          ".agent-threads-tab[aria-selected='true'] .agent-threads-tab-title, .agent-threads-switcher .agent-threads-tab-title",
-        )?.textContent?.trim();
-        const text = trigger ? selected || label("主会话", "Main conversation") : "";
-        if (state.textContent !== text) state.textContent = text;
-      }
-      if (branchTrigger && branchTrigger !== trigger) {
-        branchTrigger = null;
-        hero.removeAttribute("aria-expanded");
-      }
-    }
-    titleSource = title;
-    positionBranchMenu();
-
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
     if (sideIdentity?.parentElement !== avatarPicker?.parentElement || (avatarPicker && sideTitle !== title)) {
       sideIdentity?.remove();
@@ -566,7 +475,6 @@ function attachFloatingChrome(style) {
     if (drawer.parentElement?.contains(document.activeElement)) drawer.focus();
     setDrawer(false);
   }, listen);
-  window.addEventListener("resize", positionBranchMenu, listen);
   hoverContext();
   update();
   const timer = setInterval(update, 250);
@@ -575,12 +483,7 @@ function attachFloatingChrome(style) {
     clearInterval(timer);
     clearTimeout(contextTimer);
     drawer?.remove();
-    hero?.remove();
     sideIdentity?.remove();
-    document.querySelectorAll(".skin-branch-popover").forEach(popup => {
-      popup.classList.remove("skin-branch-popover");
-      for (const property of ["left", "top", "width"]) popup.style.removeProperty("--skin-branch-" + property);
-    });
   };
 }
 

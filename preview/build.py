@@ -31,15 +31,17 @@ body{
 .app-frame{display:flex;height:100%;align-items:stretch}
 /* 侧栏 */
 .sidebar{width:230px;flex:none;display:flex;flex-direction:column;overflow:hidden}
-.sidebar-topbar{display:flex;align-items:center;gap:8px;padding:44px 10px 6px}
+.sidebar-topbar{flex:none;height:38px}
 .sidebar-search-wrap{flex:1;min-width:0;display:flex;align-items:center}
 .sidebar-search-trigger{display:flex;width:100%;align-items:center;gap:8px;padding:0 10px;height:34px}
-.sidebar-search-trigger::before{content:"";width:13px;height:13px;border:1.6px solid currentColor;border-radius:50%;opacity:.65}
-.sidebar-search-trigger::after{content:"";width:6px;height:1.5px;background:currentColor;transform:translate(-7px,6px) rotate(45deg)}
 .sidebar-icon-button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--openbot-text-secondary);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 .sidebar-icon-button:hover{background:var(--openbot-bg-control-hover)}
 .sidebar-list{flex:1;overflow:auto;padding:0 2px}
 .sidebar-section{display:flex;align-items:center;gap:6px;margin:10px 0 2px;padding:0 8px;font-size:11px;color:var(--openbot-text-dim)}
+.sidebar-pinned-list{display:flex;justify-content:space-between;gap:3px;margin:8px 0 12px;padding:0;list-style:none}
+.sidebar-pinned-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:67px;min-height:76px;padding-inline:4px}
+.sidebar-pinned-row .agent-row-avatar{width:48px;height:48px;font-size:19px;border-radius:13px}
+.sidebar-pinned-name{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
 .sidebar-section-chevron{width:8px;height:8px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg);margin-left:auto}
 .agent-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:default}
 .agent-row-avatar{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:16px;color:#0b0b0c}
@@ -148,6 +150,8 @@ ICONS = {
     "gear": '<circle cx="12" cy="12" r="2.7"/><path d="M19 13.2a7.4 7.4 0 0 0 0-2.4l1.8-1.3-1.9-3.2-2.1.8a7.3 7.3 0 0 0-2-1.2L14.4 3h-3.8l-.4 2.1a7.3 7.3 0 0 0-2 1.2l-2.1-.8L4.2 9.5l1.8 1.3a7.4 7.4 0 0 0 0 2.4l-1.8 1.3 1.9 3.2 2.1-.8a7.3 7.3 0 0 0 2 1.2l.4 2.1h3.8l.4-2.1a7.3 7.3 0 0 0 2-1.2l2.1.8 1.9-3.2z"/>',
     "server": '<rect x="3.4" y="5" width="17.2" height="5.6" rx="1.6"/><rect x="3.4" y="13.4" width="17.2" height="5.6" rx="1.6"/><path d="M6.6 7.8h.01M6.6 16.2h.01"/>',
     "panel": '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.4"/><path d="M14.4 4.6v14.8"/>',
+    "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
+    "chevron": '<path d="m6 9 6 6 6-6"/>',
     "plus": '<path d="M12 5.5v13M5.5 12h13"/>',
     "send": '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/>',
 }
@@ -163,11 +167,16 @@ BOTS = [
     ("#f5a524", "调", "项目调研", "整理了公开资料与适用场景", "12:30", False),
     ("#a855f7", "文", "文档助手", "完成了快速入门初稿", "11:20", False),
     ("#f0a020", "构", "构建助手", "正在检查发布产物", "10:05", False),
+    ("#6cc2b3", "记", "会议记录", "评审议程已准备好", "09:40", False),
 ]
+PINNED = (BOTS[1], BOTS[3], BOTS[4])
 
 def agent_rows():
     out = []
+    pinned_names = {bot[2] for bot in PINNED}
     for color, glyph, name, summary, time, dot in BOTS:
+        if name in pinned_names:
+            continue
         out.append(f'''<div class="agent-row"{' aria-current="true"' if name == '界面设计' else ''}>
         <span class="agent-row-avatar" style="background:{color}">{glyph}</span>
         <div class="agent-row-copy">
@@ -177,8 +186,15 @@ def agent_rows():
         </div>
         {'<span class="agent-row-agent-status"></span>' if dot else ''}
       </div>''')
-    out.append('''<div class="agent-row"><span class="agent-row-avatar" style="background:transparent;border:1px solid var(--openbot-border-grouped)">+</span><div class="agent-row-copy"><div class="agent-row-heading"><span class="agent-row-name">Plugins</span></div></div></div>''')
     return "\n".join(out)
+
+def pinned_rows():
+    return "\n".join(
+        f'''<li class="sidebar-pinned-item"><button type="button" class="agent-row sidebar-pinned-row"{' aria-current="true"' if name == '界面设计' else ''}>
+          <span class="agent-row-avatar" style="background:{color}">{glyph}</span><span class="sidebar-pinned-name">{escape(name)}</span>
+        </button></li>'''
+        for color, glyph, name, *_ in PINNED
+    )
 
 ROUTINES = [
     ("桌面界面巡检", "每小时第 32 分钟"),
@@ -238,14 +254,9 @@ FRAME = '''
   <div class="app-frame{frame_extra}">
     <aside class="sidebar">
       <div class="sidebar-topbar"></div>
-      <div class="sidebar-search-wrap"><button type="button" class="sidebar-search-trigger" aria-label="搜索"><span class="sidebar-search-placeholder">搜索</span></button><button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="新建助手">{plus}</button></div>
-      <button type="button" class="skin-bot-trigger" data-has-branches data-pinned aria-haspopup="menu">
-        <span class="agent-avatar demo-agent-avatar">设</span><span class="skin-bot-name">界面设计</span>
-        <span class="skin-bot-state">主会话</span>
-      </button>
-      {branches}
+      <div class="sidebar-search-wrap"><button type="button" class="sidebar-search-trigger" aria-label="搜索">{search}</button><button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="新建助手">{plus}</button></div>
       <div class="sidebar-list">
-        <div class="sidebar-section"><span>常用协作 Bot</span><span class="sidebar-section-chevron"></span></div>
+        <ul class="sidebar-pinned-list">{pinned}</ul>
         {rows}
       </div>
     </aside>
@@ -255,6 +266,7 @@ FRAME = '''
           <button type="button" class="ui-button conversation-title">
             <span class="agent-avatar demo-agent-avatar">设</span><span class="conversation-agent-name">界面设计</span>
           </button>
+          <div class="agent-threads-header"><button type="button" class="ui-button agent-threads-menu-button" aria-label="全部话题">{chevron}</button></div>
         </div>
         <div class="conversation-header-actions">
           <button type="button" class="ui-button header-panel-toggle" aria-label="设置">{gear}</button>
@@ -267,7 +279,7 @@ FRAME = '''
         <div class="thread-date">今天 08:06</div>
         <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">我更新了深浅两套预览。可以分别检查导航抽屉、消息识别度和输入框间距。</div></div></div>
         <div class="message-entry message-entry-user"><div class="ui-bubble"><div class="ui-bubble-content">先看看分支切换和窄窗口布局。</div></div></div>
-        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">可以从主头像打开话题，右下角仍可选择模型。压窄窗口时，占位文字会自动省略。</div></div></div>
+        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">可以从顶栏标题旁打开话题，右下角仍可选择模型。压窄窗口时，占位文字会自动省略。</div></div></div>
         <div class="message-entry message-entry-user"><div class="message-attachment"><div class="thumb"><div class="h">布局草图</div><div class="ph"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div></div></div>
         <div class="unread-messages-jump">↓ 6 条新消息 ✕</div>
       </div>
@@ -315,28 +327,18 @@ FRAME = '''
 DEMO_CSS = '''<style>
 .app-window>.window-rail{position:absolute;inset-block-end:0;inset-inline-start:0}
 .sidebar{position:relative}
-.skin-branch-popover{position:absolute!important;top:186px!important;left:12px!important;width:calc(100% - 24px);z-index:4}
-.side-panel-toggle-slot{position:absolute;inset:6px 12px auto auto;display:flex}
+.side-panel-toggle-slot{position:absolute;inset:0 12px auto auto;display:flex;align-items:center}
 .side-panel-toggle-slot .side-panel-toggle{display:flex;align-items:center;justify-content:center}
 .thread .unread-messages-jump{left:auto;right:22px;transform:none}
 .agent-dock-panel .tabs-bar{justify-content:center}
 .agent-dock-panel .routine-row{padding:8px;margin-block:5px;border:1px solid var(--skin-ring);border-radius:10px;background:var(--skin-glass)}
 </style>'''
-BRANCHES = '''<div class="skin-branch-popover"><div class="agent-threads-menu">
-  <div class="agent-threads-menu-list">
-    <button type="button" class="agent-threads-menu-item" aria-current="true">皮肤评审</button>
-    <button type="button" class="agent-threads-menu-item">任务拆分</button>
-    <button type="button" class="agent-threads-menu-item">文章撰写</button>
-  </div>
-</div></div>'''
-
 def page(scheme, rail_attr, caption, show_popover, skin):
     demo_css = DEMO_CSS
     block = FRAME.format(
-        syms=SYMS, scheme=scheme, frame_extra="", rows=agent_rows(),
-        gear=ic("gear"), panel=ic("panel"), plus=ic("plus"), send=ic("send"),
+        syms=SYMS, scheme=scheme, frame_extra="", rows=agent_rows(), pinned=pinned_rows(),
+        gear=ic("gear"), panel=ic("panel"), plus=ic("plus"), search=ic("search"), chevron=ic("chevron"), send=ic("send"),
         popover=POPOVER if show_popover else "",
-        branches=BRANCHES if scheme == "light" and 'open' in rail_attr else "",
         routines=routines(), rail=rail_html(rail_attr),
     )
     return f'''<!doctype html><html lang="zh" data-openbot-color-scheme="{scheme}"><head><meta charset="utf-8">
@@ -352,7 +354,7 @@ VARIANTS = {
     "v5-dark-closed.html": ("dark", 'data-demo="closed"', "深色 · 常态", True),
     "v5-dark-open.html": ("dark", 'data-demo="open"', "深色 · 抽屉展开", False),
     "v5-light-closed.html": ("light", 'data-demo="closed"', "浅色 · 常态", False),
-    "v5-light-open.html": ("light", 'data-demo="open"', "浅色 · 抽屉和分支展开", False),
+    "v5-light-open.html": ("light", 'data-demo="open"', "浅色 · 抽屉展开", False),
 }
 def main():
     skin = SKIN.read_text(encoding="utf-8")
