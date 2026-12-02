@@ -877,7 +877,7 @@
   min-width: 0;
   height: 40px;
   gap: 8px;
-  padding-inline: 10px 14px;
+  padding-inline: 12px;
   border: 1px solid var(--skin-ring);
   border-radius: 999px;
   /* The native tab shape clears this fill when the main conversation is selected. */
