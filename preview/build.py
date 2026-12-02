@@ -13,117 +13,108 @@ html,body{margin:0}
 button{font:inherit;color:inherit;background:transparent;border:0}
 body{
   min-height:100vh;display:grid;place-items:center;
-  background:
-    radial-gradient(120% 90% at 12% 8%, #6ea6d8 0%, #4a7fae 26%, transparent 58%),
-    radial-gradient(90% 80% at 88% 14%, #e8a07a 0%, #c97a52 22%, transparent 55%),
-    radial-gradient(120% 120% at 50% 110%, #2f7f8a 0%, #1d4a58 40%, transparent 72%),
-    #7fa7c4;
+  background:#0e0f12;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
   -webkit-font-smoothing:antialiased;
 }
 /* 窗口 */
+:root[data-openbot-color-scheme="light"] body{background:#e3e4e8}
 .app-window{
   position:relative;width:1280px;height:812px;border-radius:14px;overflow:hidden;
-  box-shadow:0 40px 90px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.06) inset;
+  box-shadow:0 18px 54px rgba(0,0,0,.26);
   background:var(--openbot-bg-frame);color:var(--openbot-text-primary);
   font-size:14px;
 }
 .app-frame{display:flex;height:100%;align-items:stretch}
 /* 侧栏 */
-.sidebar{width:230px;flex:none;display:flex;flex-direction:column;overflow:hidden}
-.sidebar-topbar{flex:none;height:38px}
+.sidebar{width:331px;flex:none;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-topbar{flex:none;height:38px;display:flex;align-items:center;gap:3px;padding:2px 7px 0 74px}
+.sidebar-toggle-button{margin-inline-start:auto}
+.sidebar-tabs{display:flex;align-items:center;gap:10px;height:32px;margin:7px 4px 8px;padding:0 8px;
+  border-bottom:1px solid var(--openbot-border-strong);color:var(--openbot-text-secondary);font-size:13px}
+.sidebar-tabs button{height:100%;padding:0 4px}
+.sidebar-tabs [aria-selected="true"]{color:var(--openbot-text-primary);border-block-end:2px solid currentColor;font-weight:600}
 .sidebar-search-wrap{flex:1;min-width:0;display:flex;align-items:center}
 .sidebar-search-trigger{display:flex;width:100%;align-items:center;gap:8px;padding:0 10px;height:34px}
 .sidebar-icon-button{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--openbot-text-secondary);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 .sidebar-icon-button:hover{background:var(--openbot-bg-control-hover)}
-.sidebar-list{flex:1;overflow:auto;padding:0 2px}
+.sidebar-list{flex:1;overflow:auto;padding:0 4px}
 .sidebar-section{display:flex;align-items:center;gap:6px;margin:10px 0 2px;padding:0 8px;font-size:11px;color:var(--openbot-text-dim)}
-.sidebar-pinned-list{display:flex;justify-content:space-between;gap:3px;margin:8px 0 12px;padding:0;list-style:none}
-.sidebar-pinned-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:67px;min-height:76px;padding-inline:4px}
-.sidebar-pinned-row .agent-row-avatar{width:48px;height:48px;font-size:19px;border-radius:13px}
+.sidebar-pinned-list{display:flex;justify-content:center;gap:8px;margin:12px 0 13px;padding:0;list-style:none}
+.sidebar-pinned-row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:72px;min-height:96px;padding-inline:4px}
+.sidebar-pinned-row .agent-row-avatar{width:54px;height:54px;font-size:20px;border-radius:17px}
 .sidebar-pinned-name{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.sidebar-section-chevron{width:8px;height:8px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg);margin-left:auto}
-.agent-row{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:default}
-.agent-row-avatar{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:16px;color:#0b0b0c}
+.agent-row.sidebar-pinned-row{width:72px;text-align:center}
+.agent-row{display:flex;width:100%;text-align:start;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:default}
+.agent-row-avatar{width:46px;height:46px;flex:none;border-radius:13px;display:grid;place-items:center;font-size:16px;color:#181a20}
 .agent-row-copy{flex:1;min-width:0}
 .agent-row-heading{display:flex;align-items:baseline;gap:6px}
 .agent-row-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .agent-row-time{margin-left:auto;flex:none}
 .agent-row-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.agent-row-agent-status{width:7px;height:7px;flex:none;border-radius:50%;background:var(--openbot-accent)}
+.sidebar-list .sidebar-chat-group{display:block}
+.sidebar-waiting-group{padding-block-end:8px;border-block-end:1px solid var(--openbot-border-strong)}
+.sidebar-waiting-group header{display:flex;align-items:center;gap:6px;height:30px;padding-inline:8px;
+  color:var(--openbot-text-secondary);font-size:12px}
+.sidebar-waiting-group-count{min-width:16px;padding:1px 4px;border-radius:999px;text-align:center;background:var(--openbot-bg-control)}
+.agent-row-avatar{position:relative}
+.agent-row-avatar .agent-row-unread-count{display:flex;position:absolute;inset:auto 0 0 auto}
 .agent-row-unread-count{display:none;min-width:15px;height:15px;border-radius:999px;align-items:center;justify-content:center;color:#fff}
 /* 中栏 */
 .conversation-panel{flex:1;min-width:0;display:flex;flex-direction:column}
 .conversation-header{display:flex;align-items:center;gap:8px;flex:none}
 .conversation-heading-group{display:flex;align-items:center;gap:8px;min-width:0}
 .conversation-title{display:flex;align-items:center}
-.conv-ico{width:20px;height:20px;border-radius:50%;background:#3b82f6;display:grid;place-items:center;font-size:11px;color:#fff}
 .demo-agent-avatar{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:8px;background:#07876a;color:white;font-weight:650;font-size:12px}
-.demo-inspector-hero{display:grid;justify-items:center;gap:9px;margin:15px 0 12px}
-.demo-inspector-hero .demo-agent-avatar{width:56px;height:56px;border-radius:17px;font-size:24px;box-shadow:var(--skin-shadow)}
 .conversation-header-actions{margin-left:auto;display:flex;align-items:center;gap:2px}
 .conversation-header-actions .ui-button{display:flex;align-items:center;justify-content:center}
 .thread{position:relative;flex:1;overflow:auto;padding:6px 0 18px}
-.thread-meta{display:flex;justify-content:center;align-items:center;gap:6px;margin:6px 0 4px;color:var(--openbot-text-secondary);font-size:12px}
-.thread-meta .mini-av{width:16px;height:16px;border-radius:5px;background:#f5a524;display:grid;place-items:center;font-size:9px;color:#1a1206}
-.thread-date{display:flex;justify-content:center;margin:10px 0 12px;color:var(--openbot-text-dim);font-size:11.5px}
 .message-entry{display:flex;align-items:flex-end;gap:8px}
 .message-entry+.message-entry{margin-top:10px}
 .message-entry-user{justify-content:flex-end}
 .ui-bubble{display:block;max-width:620px}
 .ui-bubble-content{display:block}
 .message-entry-user .ui-bubble-content{padding:10px 14px}
-.message-attachment .thumb{width:132px;height:156px;border-radius:10px;background:#f5f5f0;
-  box-shadow:0 8px 22px rgba(0,0,0,.42);padding:9px 9px 0;display:flex;flex-direction:column;gap:5px;overflow:hidden}
-.message-attachment .thumb .h{font-size:5.5px;color:#23272b;font-weight:600;letter-spacing:.02em}
-.message-attachment .thumb .ln{height:2px;border-radius:1px;background:#c3c5c0}
-.message-attachment .thumb .ln.s{width:62%}
-.message-attachment .thumb .ph{height:34px;border-radius:2px;background:linear-gradient(135deg,#b9bec4,#dfe3e6 50%,#aeb6bd)}
-.unread-messages-jump{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;cursor:default}
+.demo-file{display:flex;align-items:center;gap:10px;margin:12px 22px 0;padding:9px 12px;
+  width:fit-content;border:1px solid var(--skin-ring);border-radius:12px;background:var(--openbot-bg-control)}
+.demo-file .ic{color:var(--openbot-text-secondary)}
+.demo-file small{display:block;margin-top:2px;color:var(--openbot-text-secondary);font-size:11px}
+.message-date-divider{margin:22px 0 16px;text-align:center;color:var(--openbot-text-secondary);font-size:11.5px}
 /* 输入区 */
 .composer-stack{flex:none;position:relative}
 .composer{display:flex;flex-direction:column}
 .composer-wrap{position:relative}.conversation-panel{position:relative}.composer[data-compact]{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:6px}
-.composer-editor-surface{min-height:34px;display:flex;align-items:center;padding:0 8px}
+.composer-editor-surface{position:relative;min-height:34px;display:flex;align-items:center;padding:0 8px}
+.composer-editor-placeholder{line-height:34px;padding-inline:3px}
+.demo-model-label{white-space:nowrap}
+.conversation-header-actions .provider-model-trigger{display:flex;align-items:center;gap:6px}
 .composer-primary-actions{display:flex;align-items:center;gap:2px;margin-top:2px}
 .composer-primary-actions .ui-button{display:flex;align-items:center;gap:5px}
-.composer-send{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--openbot-bg-control-active);font-size:13px}
 .composer-add{display:grid;place-items:center;width:28px;height:28px}
 .composer .context-meter-trigger{border-radius:999px}
-.conversation-panel:has(.context-meter-popover) .unread-messages-jump{left:auto;right:22px;transform:none}
 .context-meter{display:flex;align-items:center;gap:7px;cursor:default}
 .context-meter-ring{width:13px;height:13px;border-radius:50%;background:conic-gradient(var(--openbot-accent) 34%,var(--openbot-border-grouped) 0)}
 .context-meter-categories{display:flex;align-items:center;gap:3px}
 .context-meter-swatch{width:12px;height:3px;border-radius:2px}
-.context-meter-popover{position:absolute;left:22px;bottom:132px;z-index:30;width:392px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
-.cm-head{display:flex;align-items:baseline;justify-content:space-between}
-.cm-num{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11.5px;color:var(--openbot-text-secondary)}
-.cm-track{display:flex;gap:2px;height:5px;border-radius:3px;overflow:hidden;margin:2px 0 4px}
-.cm-track i{display:block;height:100%}
-.cm-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--openbot-text-secondary)}
-.cm-row .sw{width:7px;height:7px;border-radius:50%;flex:none}
-.cm-row .v{margin-left:auto;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--openbot-text-primary)}
-.cm-row .p{width:40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--openbot-text-dim)}
-.cm-foot{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
-/* 右栏 */
-.agent-dock-panel{width:276px;flex:none;display:flex;flex-direction:column;overflow:hidden}
-.agent-dock-panel .tabs-bar{display:flex;align-items:center}
-.agent-dock-panel-body{flex:1;overflow:auto}
-.dock-screen{height:196px;position:relative;display:flex;flex-direction:column;gap:0;padding:0}
-.dock-screen .bar{display:flex;align-items:center;gap:5px;height:20px;padding:0 8px;background:#1b1c1f;border-bottom:1px solid rgba(255,255,255,.06)}
-.dock-screen .bar i{width:5px;height:5px;border-radius:50%;background:#5b5c61;display:block}
-.dock-screen .shot{flex:1;background:
-  repeating-linear-gradient(0deg,transparent 0 13px,rgba(255,255,255,.045) 13px 14px),
-  radial-gradient(80% 120% at 20% 0%,#1d2735,#0e1116 70%);
-  padding:10px;font-family:ui-monospace,monospace;font-size:8.5px;color:#8fa1b8;display:flex;flex-direction:column;gap:5px}
-.dock-screen .shot b{color:#d7e2f0;font-weight:600}
-.dock-caption{text-align:center;color:var(--openbot-text-dim);font-size:11.5px;margin:8px 0 14px}
-.dock-sec{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:13px;font-weight:500;color:var(--openbot-text-secondary)}
-.dock-sec .plus{margin-left:auto;color:var(--openbot-text-dim);font-size:15px}
-.routine-row{display:flex;align-items:flex-start;gap:10px;min-height:46px;padding:6px 0}
-.routine-check{width:15px;height:15px;flex:none;border-radius:50%;border:1.4px solid #2ea36a;margin-top:3px;display:grid;place-items:center;color:#2ea36a;font-size:9px}
-.routine-name{font-size:13.5px;color:var(--openbot-text-primary)}
-.routine-sched{font-size:11.5px;color:var(--openbot-text-dim);margin-top:1px}
+/* Match the native context popover at the current desktop size. */
+.context-meter-popover{position:absolute;left:-24px;bottom:119px;z-index:30;width:280px;
+  padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px;line-height:20px}
+.context-meter-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.context-meter-title{margin:0;font-weight:600}
+.context-usage-bar{position:relative;display:flex;height:8px;gap:2px}
+.context-usage-segment{flex-basis:0;border-radius:3px}
+.context-usage-segment[data-category="used"]{min-width:4px;background:var(--openbot-text-secondary)}
+.context-usage-segment[data-category="free"]{background:var(--openbot-border-strong)}
+.context-usage-threshold{position:absolute;inset-block:-4px;left:80%;width:2px;
+  border-radius:2px;background:var(--openbot-text-primary);transform:translateX(-50%)}
+.context-meter-tokens,.context-meter-note{margin:0;line-height:18px}
+.context-meter-tokens{margin-top:-8px}
+.context-meter-note{font-size:13px;color:var(--openbot-text-secondary)}
+.context-meter-footer{display:flex;flex-direction:column;gap:6px;margin:0 -16px -16px;
+  padding:6px;border-top:1px solid var(--openbot-border-strong)}
+.context-meter-action{display:flex;align-items:center;gap:8px;width:100%;height:24px;
+  padding:0 10px;border-radius:7px;text-align:start}
+.context-meter-action svg{width:14px;height:14px}
 /* 入口栏基底 */
 .window-rail{display:flex;align-items:center;gap:2px}
 .window-rail-button{display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--openbot-text-secondary);font:inherit;cursor:default}
@@ -149,6 +140,14 @@ ICONS = {
     "help": '<circle cx="12" cy="12" r="8.2"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.2 2.3c-.6.2-.9.7-.9 1.3v.4"/><circle cx="12" cy="16.6" r=".8" fill="currentColor" stroke="none"/>',
     "gear": '<circle cx="12" cy="12" r="2.7"/><path d="M19 13.2a7.4 7.4 0 0 0 0-2.4l1.8-1.3-1.9-3.2-2.1.8a7.3 7.3 0 0 0-2-1.2L14.4 3h-3.8l-.4 2.1a7.3 7.3 0 0 0-2 1.2l-2.1-.8L4.2 9.5l1.8 1.3a7.4 7.4 0 0 0 0 2.4l-1.8 1.3 1.9 3.2 2.1-.8a7.3 7.3 0 0 0 2 1.2l.4 2.1h3.8l.4-2.1a7.3 7.3 0 0 0 2-1.2l2.1.8 1.9-3.2z"/>',
     "server": '<rect x="3.4" y="5" width="17.2" height="5.6" rx="1.6"/><rect x="3.4" y="13.4" width="17.2" height="5.6" rx="1.6"/><path d="M6.6 7.8h.01M6.6 16.2h.01"/>',
+    "back": '<path d="m14 6-6 6 6 6M8 12h12"/>',
+    "forward": '<path d="m10 6 6 6-6 6M4 12h12"/>',
+    "pin": '<path d="M8 4h8l-1 5 3 3v2H6v-2l3-3zM12 14v6"/>',
+    "mic": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/>',
+    "voice": '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
+    "model": '<path d="m5 7 4 5-4 5m7 0h7"/>',
+    "compact": '<path d="m8 3 0 5-5 0m13 13 0-5 5 0M3 3l5 5m8 8 5 5"/>',
+    "new-chat": '<path d="M21 11a9 9 0 0 1-9 9 9 9 0 0 1-4-.9L3 21l1.9-5A9 9 0 1 1 21 11zM9 11h6m-3-3v6"/>',
     "panel": '<rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.4"/><path d="M14.4 4.6v14.8"/>',
     "search": '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
     "chevron": '<path d="m6 9 6 6 6-6"/>',
@@ -162,199 +161,201 @@ SYMS = '<svg style="display:none" xmlns="http://www.w3.org/2000/svg">' + "".join
     f'<symbol id="i-{k}" viewBox="0 0 24 24">{v}</symbol>' for k, v in ICONS.items()) + "</svg>"
 
 BOTS = [
-    ("#ff5d8f", "质", "质量巡检", "浏览器兼容性检查已完成", "14:10", True),
-    ("#2fd07a", "设", "界面设计", "深色主题预览已经更新", "13:45", False),
-    ("#f5a524", "调", "项目调研", "整理了公开资料与适用场景", "12:30", False),
-    ("#a855f7", "文", "文档助手", "完成了快速入门初稿", "11:20", False),
-    ("#f0a020", "构", "构建助手", "正在检查发布产物", "10:05", False),
-    ("#6cc2b3", "记", "会议记录", "评审议程已准备好", "09:40", False),
+    ("#d38aee", "Q", "Gallery QA", "East gallery labels checked", "2:10 PM", True),
+    ("#2da98b", "E", "Exhibits", "The visitor route is ready", "1:45 PM", False),
+    ("#e49d49", "R", "Research", "Found three openly licensed images", "12:30 PM", False),
+    ("#806fe0", "C", "Copy", "The opening text is ready to review", "11:20 AM", False),
+    ("#df7965", "S", "Schedule", "Saturday tours are scheduled", "10:05 AM", False),
+    ("#559acb", "A", "Archive", "Posters and labels are filed", "9:40 AM", False),
 ]
 PINNED = (BOTS[1], BOTS[3], BOTS[4])
 
-def agent_rows():
-    out = []
-    pinned_names = {bot[2] for bot in PINNED}
-    for color, glyph, name, summary, time, dot in BOTS:
-        if name in pinned_names:
-            continue
-        out.append(f'''<div class="agent-row"{' aria-current="true"' if name == '界面设计' else ''}>
-        <span class="agent-row-avatar" style="background:{color}">{glyph}</span>
-        <div class="agent-row-copy">
-          <div class="agent-row-heading"><span class="agent-row-name">{escape(name)}</span>
-            <span class="agent-row-time">{time}</span></div>
-          <div class="agent-row-summary">{escape(summary)}</div>
-        </div>
-        {'<span class="agent-row-agent-status"></span>' if dot else ''}
-      </div>''')
-    return "\n".join(out)
+
+def agent_row(bot):
+    color, glyph, name, summary, time, unread = bot
+    badge = '<span class="agent-row-unread-count">1</span>' if unread else ''
+    return f'''<button type="button" class="agent-row">
+      <span class="agent-row-avatar" style="background:{color}">{glyph}{badge}</span>
+      <span class="agent-row-copy">
+        <span class="agent-row-heading"><span class="agent-row-name">{escape(name)}</span>
+          <span class="agent-row-time">{time}</span></span>
+        <span class="agent-row-summary">{escape(summary)}</span>
+      </span>
+    </button>'''
+
 
 def pinned_rows():
     return "\n".join(
-        f'''<li class="sidebar-pinned-item"><button type="button" class="agent-row sidebar-pinned-row"{' aria-current="true"' if name == '界面设计' else ''}>
-          <span class="agent-row-avatar" style="background:{color}">{glyph}</span><span class="sidebar-pinned-name">{escape(name)}</span>
+        f'''<li class="sidebar-pinned-item"><button type="button" class="agent-row sidebar-pinned-row"{' aria-current="true"' if name == 'Exhibits' else ''}>
+          <span class="agent-row-avatar" style="background:{color}">{glyph}</span>
+          <span class="sidebar-pinned-name">{escape(name)}</span>
         </button></li>'''
         for color, glyph, name, *_ in PINNED
     )
 
-ROUTINES = [
-    ("桌面界面巡检", "每小时第 32 分钟"),
-    ("主题预览构建", "工作日 08:00"),
-    ("浏览器兼容性抽查", "工作日 17:00"),
-    ("整理项目待办", "工作日 18:00"),
-]
-
-def routines():
-    return "\n".join(f'''<div class="routine-row"><span class="routine-check">✓</span><div><div class="routine-name">{n}</div><div class="routine-sched">{s}</div></div></div>''' for n, s in ROUTINES)
 
 def rail_html(attr):
     return f'''<nav class="window-rail" {attr}>
-  <button type="button" class="skin-rail-toggle" aria-label="工作区导航"></button>
+  <button type="button" class="skin-rail-toggle" aria-label="Workspace navigation" aria-expanded="{str(attr == 'data-demo="open"').lower()}"></button>
   <div class="window-rail-logo">{ic('bot', 18)}</div>
   <div class="window-rail-group">
     <button type="button" class="window-rail-button" aria-label="Bot" aria-current="page">{ic('bot')}</button>
-    <button type="button" class="window-rail-button" aria-label="任务">{ic('task')}</button>
-    <button type="button" class="window-rail-button" aria-label="工作流">{ic('flow')}</button>
-    <button type="button" class="window-rail-button" aria-label="用量">{ic('usage')}</button>
-    <button type="button" class="window-rail-button" aria-label="素材库">{ic('library')}</button>
-    <button type="button" class="window-rail-button" aria-label="客户">{ic('client')}</button>
-    <button type="button" class="window-rail-button" aria-label="更多">{ic('more')}</button>
+    <button type="button" class="window-rail-button" aria-label="Tasks">{ic('task')}</button>
+    <button type="button" class="window-rail-button" aria-label="Workflows">{ic('flow')}</button>
+    <button type="button" class="window-rail-button" aria-label="Usage">{ic('usage')}</button>
+    <button type="button" class="window-rail-button" aria-label="Library">{ic('library')}</button>
+    <button type="button" class="window-rail-button" aria-label="Clients">{ic('client')}</button>
+    <button type="button" class="window-rail-button" aria-label="More">{ic('more')}</button>
   </div>
   <div class="window-rail-end">
     <div class="window-rail-group">
-    <button type="button" class="window-rail-button window-rail-usage" aria-label="ChatGPT 账号用量" data-skin-usage-name="ChatGPT" data-skin-usage-value="62%"></button>
-    <button type="button" class="window-rail-button" aria-label="媒体额度">{ic('credits')}</button>
-    <button type="button" class="window-rail-button" aria-label="市场">{ic('market')}</button>
-    <button type="button" class="window-rail-button" aria-label="帮助">{ic('help')}</button>
-    <button type="button" class="window-rail-button window-rail-credits" aria-label="积分">{ic('credits')}<span class="rail-count" style="font-size:9px">10</span></button>
-    <button type="button" class="window-rail-button" aria-label="设置">{ic('gear')}</button>
+    <button type="button" class="window-rail-button window-rail-usage" aria-label="ChatGPT usage" data-skin-usage-name="ChatGPT" data-skin-usage-value="62%"></button>
+    <button type="button" class="window-rail-button" aria-label="Media quota">{ic('credits')}</button>
+    <button type="button" class="window-rail-button" aria-label="Marketplace">{ic('market')}</button>
+    <button type="button" class="window-rail-button" aria-label="Help">{ic('help')}</button>
+    <button type="button" class="window-rail-button credits-rail-chip" aria-label="Credits"><span class="credits-rail-count">10</span></button>
+    <button type="button" class="window-rail-button" aria-label="Settings">{ic('gear')}</button>
     </div>
     <div class="window-rail-server-slot">
-      <button type="button" class="window-rail-button window-rail-server" data-skin-server-name="本地服务" aria-label="本地服务">{ic('server')}</button>
+      <button type="button" class="window-rail-button window-rail-server" data-skin-server-name="Coastline Studio" aria-label="Coastline Studio"><span class="demo-server-avatar">C</span></button>
     </div>
   </div>
 </nav>'''
 
 
-POPOVER = '''
-<div class="context-meter-popover">
-  <div class="cm-head"><span class="context-meter-title">上下文占用明细</span><span class="cm-num">68,420 / 200,000</span></div>
-  <div class="cm-track"><i style="flex:6.1;background:#8b7cf0"></i><i style="flex:56.5;background:#5b8cff"></i><i style="flex:28.3;background:#e0a44a"></i><i style="flex:9.1;background:#4ade80"></i></div>
-  <div class="cm-row"><span class="sw" style="background:#8b7cf0"></span><span>系统指令与规则</span><span class="v">4,210</span><span class="p">6.1%</span></div>
-  <div class="cm-row"><span class="sw" style="background:#5b8cff"></span><span>对话消息历史</span><span class="v">38,640</span><span class="p">56.5%</span></div>
-  <div class="cm-row"><span class="sw" style="background:#e0a44a"></span><span>工具调用与输出</span><span class="v">19,370</span><span class="p">28.3%</span></div>
-  <div class="cm-row"><span class="sw" style="background:#4ade80"></span><span>工作区与附件</span><span class="v">6,200</span><span class="p">9.1%</span></div>
-  <div class="cm-foot"><span class="context-meter-footer">剩余可用 131.6k tokens</span><span class="context-meter-action">压缩上下文</span></div>
+POPOVER = f'''
+<div class="ui-popover-menu-surface context-meter-popover" data-expanded>
+  <header class="context-meter-header">
+    <h2 class="context-meter-title" data-expanded>Context</h2>
+    <span class="context-meter-percent" data-level="normal">34%</span>
+  </header>
+  <div class="context-usage-bar">
+    <span class="context-usage-segment" data-category="used" style="flex-grow:34"></span>
+    <span class="context-usage-segment" data-category="free" style="flex-grow:66"></span>
+    <span class="context-usage-threshold"></span>
+  </div>
+  <p class="context-meter-tokens">68,420 / 200,000 tokens</p>
+  <p class="context-meter-note" data-expanded>Context is automatically compacted at 80%.</p>
+  <footer class="context-meter-footer">
+    <button type="button" class="ui-button context-meter-action">{ic("compact", 14)}<span>Compact now</span></button>
+    <button type="button" class="ui-button context-meter-action">{ic("new-chat", 14)}<span>New chat</span></button>
+  </footer>
 </div>'''
+
 
 FRAME = '''
 <svg style="display:none">{syms}</svg>
-<div class="controller">
-<div class="app-window" data-openbot-color-scheme="{scheme}">
+<div class="app-window">
   <div class="traffic"><i></i><i></i><i></i></div>
-  <div class="app-frame{frame_extra}">
+  {rail}
+  <div class="app-frame app-frame-edge app-frame-platform-darwin" data-window-page-kind="agents">
     <aside class="sidebar">
-      <div class="sidebar-topbar"></div>
-      <div class="sidebar-search-wrap"><button type="button" class="sidebar-search-trigger" aria-label="搜索">{search}</button><button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="新建助手">{plus}</button></div>
-      <div class="sidebar-list">
-        <ul class="sidebar-pinned-list">{pinned}</ul>
-        {rows}
+      <div class="sidebar-topbar">
+        <button type="button" class="sidebar-icon-button" aria-label="Back">{back}</button>
+        <button type="button" class="sidebar-icon-button" aria-label="Forward" disabled>{forward}</button>
+        <button type="button" class="sidebar-icon-button sidebar-toggle-button" aria-label="Collapse sidebar">{panel}</button>
       </div>
+      <div class="sidebar-search-wrap">
+        <button type="button" class="sidebar-search-trigger" aria-label="Search">{search}</button>
+        <button type="button" class="ui-button sidebar-icon-button sidebar-new-button" aria-label="New Bot">{plus}</button>
+      </div>
+      <div class="sidebar-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true">All</button>
+        <button type="button" role="tab" aria-selected="false">Unread</button>
+      </div>
+      <nav class="sidebar-list" aria-label="Conversations">
+        <section class="sidebar-pinned-group"><ul class="sidebar-pinned-list">{pinned}</ul></section>
+        <section class="sidebar-chat-group sidebar-waiting-group sidebar-unread-group">
+          <header>Unread <span class="sidebar-waiting-group-count">1</span></header>
+          {unread}
+        </section>
+        <section class="sidebar-chat-group sidebar-section">{rows}</section>
+      </nav>
     </aside>
     <main class="conversation-panel">
       <header class="conversation-header">
         <div class="conversation-heading-group">
           <button type="button" class="ui-button conversation-title">
-            <span class="agent-avatar demo-agent-avatar">设</span><span class="conversation-agent-name">界面设计</span>
+            <span class="agent-avatar demo-agent-avatar">E</span><span class="conversation-agent-name">Exhibits</span>
           </button>
-          <div class="agent-threads-header"><button type="button" class="ui-button agent-threads-menu-button" aria-label="全部话题">{chevron}</button></div>
+          <div class="agent-threads-header"><button type="button" class="ui-button agent-threads-menu-button" aria-label="All threads">{chevron}</button></div>
         </div>
         <div class="conversation-header-actions">
-          <button type="button" class="ui-button header-panel-toggle" aria-label="设置">{gear}</button>
-          <div class="provider-model-picker"><button type="button" class="provider-model-trigger">示例模型 · 标准</button></div>
+          <button type="button" class="ui-button header-panel-toggle" aria-label="Pinned messages">{pin}</button>
+          <div class="provider-model-picker"><button type="button" class="provider-model-trigger">{model}<span class="provider-model-trigger-name demo-model-label">Example model</span> · Standard {chevron}</button></div>
         </div>
       </header>
-      <div class="side-panel-toggle-slot"><button type="button" class="ui-button header-panel-toggle side-panel-toggle" aria-label="切换侧面板" aria-expanded="false">{panel}</button></div>
-      <div class="thread">
-        <div class="thread-meta">2 条协作消息 · 来自 <span class="mini-av">质</span> 质量巡检</div>
-        <div class="thread-date">今天 08:06</div>
-        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">我更新了深浅两套预览。可以分别检查导航抽屉、消息识别度和输入框间距。</div></div></div>
-        <div class="message-entry message-entry-user"><div class="ui-bubble"><div class="ui-bubble-content">先看看分支切换和窄窗口布局。</div></div></div>
-        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">可以从顶栏标题旁打开话题，右下角仍可选择模型。压窄窗口时，占位文字会自动省略。</div></div></div>
-        <div class="message-entry message-entry-user"><div class="message-attachment"><div class="thumb"><div class="h">布局草图</div><div class="ph"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln s"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div></div></div>
-        <div class="unread-messages-jump">↓ 6 条新消息 ✕</div>
+      <div class="side-panel-toggle-slot"><button type="button" class="ui-button header-panel-toggle side-panel-toggle" aria-label="Open side panel" aria-expanded="false">{panel}</button></div>
+      <div class="conversation-scroll thread">
+        <div class="message-date-divider">Today at 2:08 PM</div>
+        <div class="message-entry message-entry-user"><div class="ui-bubble"><div class="ui-bubble-content">Can we make a 20-minute route for first-time visitors to Saturday’s Letters from the Coast exhibit?</div></div></div>
+        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">
+          Start with the tide map by the entrance, follow the wall to the old pier photographs, then stop at the sound archive. Give visitors one detail to look or listen for at each stop.
+        </div></div></div>
+        <div class="message-entry message-entry-user"><div class="ui-bubble"><div class="ui-bubble-content">Leave five minutes to write a postcard. Could you put the route on a card for the entrance?</div></div></div>
+        <div class="message-entry message-entry-agent"><div class="ui-bubble"><div class="ui-bubble-content">
+          The visitor card is ready. <strong>Tide map (4 min) → Pier photographs (6 min) → Sound archive (5 min) → Postcards (5 min).</strong>
+        </div></div></div>
+        <div class="demo-file">{library}<span>Letters from the Coast - Visitor Route.pdf<small>PDF · 124 KB</small></span></div>
       </div>
       <div class="composer-wrap">
         {popover}
-        <div class="skin-metrics" style="--skin-context-reserve: 180px"><span>生成速度 —</span></div>
+        <div class="skin-metrics" style="--skin-context-reserve: 184px"><span>Output speed ≈ 36 tok/s</span></div>
         <div class="composer" data-compact>
-          <button type="button" class="ui-button composer-button composer-add" aria-label="添加附件">{plus}</button>
-          <div class="composer-editor-surface"><div class="composer-editor-placeholder">向 界面设计 发送消息…</div></div>
+          <button type="button" class="ui-button composer-button composer-add" aria-label="Add attachment">{plus}</button>
+          <div class="composer-editor-surface"><div class="composer-editor-placeholder">Message Exhibits…</div></div>
           <div class="composer-primary-actions">
-            <button type="button" class="composer-button context-meter-trigger" aria-label="上下文 34% · 68.4k / 200k"><span class="context-meter-ring"></span></button>
-            <button type="button" class="ui-button composer-send" aria-label="发送">{send}</button>
+            <button type="button" class="composer-button context-meter-trigger" aria-label="Context 34%" data-skin-context-count="68.4k / 200k"><span class="context-meter-ring"></span></button>
+            <button type="button" class="ui-button demo-mic" aria-label="Dictation">{mic}</button>
+            <button type="button" class="ui-button" aria-label="Voice mode">{voice}</button>
           </div>
         </div>
       </div>
     </main>
-    <aside class="agent-dock-panel">
-      <div class="demo-inspector-hero"><span class="demo-agent-avatar">设</span><strong>界面设计</strong></div>
-      <div class="tabs-bar" role="tablist">
-        <button type="button" role="tab" aria-selected="true">详情</button>
-        <button type="button" role="tab" aria-selected="false">步骤</button>
-        <button type="button" role="tab" aria-selected="false">历史</button>
-        <button type="button" role="tab" aria-selected="false">画面</button>
-      </div>
-      <div class="agent-dock-panel-body">
-        <div class="agent-dock-card" style="padding:0;margin-top:10px">
-          <div class="remote-desktop-workspace" style="margin:0"><div class="dock-screen">
-            <div class="bar"><i></i><i></i><i></i></div>
-            <div class="shot"><b>桌面预览</b><span>主题切换 · 消息布局 · 导航抽屉</span><span>检查 1 · 两套配色</span><span>检查 2 · 键盘导航</span><span>检查 3 · 窄侧栏布局</span><span>示例内容</span></div>
-          </div></div>
-          <div class="dock-caption">界面设计的屏幕</div>
-        </div>
-        <div class="agent-dock-card" style="padding:0 0 4px">
-          <div class="dock-sec">例程<span class="plus">+</span></div>
-          {routines}
-        </div>
-      </div>
-    </aside>
   </div>
-  {rail}
-</div>
 </div>
 '''
 
 DEMO_CSS = '''<style>
 .app-window>.window-rail{position:absolute;inset-block-end:0;inset-inline-start:0}
 .sidebar{position:relative}
+.app-frame{--openbot-control-sm:28px}
+.sidebar-topbar button:disabled{opacity:.35}
+.demo-server-avatar{display:grid;place-items:center;width:24px;height:24px;flex:none;
+  border-radius:50%;background:#565a72;color:white;font-size:12px}
+.agent-threads-menu-button{display:grid;place-items:center;color:var(--openbot-text-secondary)}
+.composer-primary-actions .demo-mic{width:29px;height:29px;justify-content:center;border-radius:50%;
+  background:var(--openbot-bg-control-active)}
+.composer-primary-actions button:last-child{height:29px;padding-inline:7px}
+.agent-row{color:var(--openbot-text-primary)}
+.agent-row-heading .agent-row-time{font-size:11px;color:var(--openbot-text-secondary)}
+.agent-row-summary{display:block}
+
 .side-panel-toggle-slot{position:absolute;inset:0 12px auto auto;display:flex;align-items:center}
 .side-panel-toggle-slot .side-panel-toggle{display:flex;align-items:center;justify-content:center}
-.thread .unread-messages-jump{left:auto;right:22px;transform:none}
-.agent-dock-panel .tabs-bar{justify-content:center}
-.agent-dock-panel .routine-row{padding:8px;margin-block:5px;border:1px solid var(--skin-ring);border-radius:10px;background:var(--skin-glass)}
 </style>'''
 def page(scheme, rail_attr, caption, show_popover, skin):
-    demo_css = DEMO_CSS
     block = FRAME.format(
-        syms=SYMS, scheme=scheme, frame_extra="", rows=agent_rows(), pinned=pinned_rows(),
-        gear=ic("gear"), panel=ic("panel"), plus=ic("plus"), search=ic("search"), chevron=ic("chevron"), send=ic("send"),
-        popover=POPOVER if show_popover else "",
-        routines=routines(), rail=rail_html(rail_attr),
+        syms=SYMS, unread=agent_row(BOTS[0]), rows="\n".join(agent_row(bot) for bot in (BOTS[2], BOTS[5])),
+        pinned=pinned_rows(), panel=ic("panel"), back=ic("back"), forward=ic("forward"), pin=ic("pin"),
+        plus=ic("plus"), search=ic("search"), chevron=ic("chevron", 12), model=ic("model", 13),
+        library=ic("library", 19), mic=ic("mic"), voice=ic("voice"), popover=POPOVER if show_popover else "",
+        rail=rail_html(rail_attr),
     )
-    return f'''<!doctype html><html lang="zh" data-openbot-color-scheme="{scheme}"><head><meta charset="utf-8">
+    return f'''<!doctype html><html lang="en" data-openbot-color-scheme="{scheme}"><head><meta charset="utf-8">
 <title>OpenBot Skin · v5 · {caption}</title>
 <style>{BASE}</style>
 <style>{skin}</style>
-{demo_css}
+{DEMO_CSS}
 </head><body>
 {block}
 </body></html>'''
 
 VARIANTS = {
-    "v5-dark-closed.html": ("dark", 'data-demo="closed"', "深色 · 常态", True),
-    "v5-dark-open.html": ("dark", 'data-demo="open"', "深色 · 抽屉展开", False),
-    "v5-light-closed.html": ("light", 'data-demo="closed"', "浅色 · 常态", False),
-    "v5-light-open.html": ("light", 'data-demo="open"', "浅色 · 抽屉展开", False),
+    "v5-dark-closed.html": ("dark", 'data-demo="closed"', "Dark · Context", True),
+    "v5-dark-open.html": ("dark", 'data-demo="open"', "Dark · Workspace drawer", False),
+    "v5-light-closed.html": ("light", 'data-demo="closed"', "Light · Default", False),
+    "v5-light-open.html": ("light", 'data-demo="open"', "Light · Workspace drawer", False),
 }
 def main():
     skin = SKIN.read_text(encoding="utf-8")
