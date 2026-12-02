@@ -647,7 +647,7 @@ function attachFloatingChrome(style) {
   let drawer, sideIdentity;
   let drawerPinned = false;
   const drawerRails = new WeakSet();
-  let contextHover, contextTimer;
+  let contextHover, contextTimer, contextAnchor;
   const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini" };
   let usageLocale, percentage;
 
@@ -678,6 +678,13 @@ function attachFloatingChrome(style) {
   }
 
   function hoverContext() {
+    document.addEventListener("click", event => {
+      const trigger = contextSurface(event.target);
+      if (!trigger?.matches(".context-meter-trigger") || trigger === contextAnchor) return;
+      contextAnchor?.removeAttribute("data-skin-context-anchor");
+      trigger.setAttribute("data-skin-context-anchor", "");
+      contextAnchor = trigger;
+    }, { ...listen, capture: true });
     document.addEventListener("pointerover", event => {
       if (event.pointerType !== "mouse") return;
       const target = contextSurface(event.target);
@@ -777,6 +784,7 @@ function attachFloatingChrome(style) {
   style.cleanupFloatingChrome = () => {
     events.abort();
     clearTimeout(contextTimer);
+    contextAnchor?.removeAttribute("data-skin-context-anchor");
     drawer?.remove();
     sideIdentity?.remove();
     document.querySelectorAll("[data-skin-usage-value]").forEach(button => {
@@ -801,12 +809,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 1) {
+      if (style.skinMetricsVersion !== 2) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 1;
+        style.skinMetricsVersion = 2;
       }
     };
     if (document.head) mount();

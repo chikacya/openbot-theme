@@ -517,6 +517,7 @@
 :is(.conversation-panel, .side-thread-panel) .composer-wrap {
   --skin-metrics-height: 32px;
   --skin-context-height: 24px;
+  --skin-context-inset: 8px;
 }
 /* Leave room for native banners only when a banner is present. */
 :is(.conversation-panel, .side-thread-panel) .composer-stack { background: none; }
@@ -525,6 +526,7 @@
   margin: 0;
 }
 :is(.conversation-panel, .side-thread-panel) .composer-wrap:has(> .skin-metrics) > .composer-stack {
+  --composer-stack-inset: 3px;
   --composer-stack-overlap: 0px;
   margin-block-end: 0;
   padding-block-end: 0;
@@ -547,7 +549,7 @@
   justify-content: flex-start;
   gap: 8px;
   padding-inline: 8px;
-  padding-inline-start: calc(8px + var(--skin-context-reserve, 0px));
+  padding-inline-start: calc(var(--skin-context-inset) + var(--skin-context-reserve, 0px));
   color: var(--openbot-text-secondary);
   font-size: 11px;
   line-height: 1.25;
@@ -562,7 +564,7 @@
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger {
   position: absolute;
   inset-block-end: calc(100% + (var(--skin-metrics-height) - var(--skin-context-height)) / 2);
-  inset-inline-start: 8px;
+  inset-inline-start: var(--skin-context-inset);
   display: inline-flex;
   width: max-content;
   max-width: min(65%, calc(100% - 112px));
@@ -570,7 +572,8 @@
   gap: 6px;
   align-items: center;
   padding-inline: 8px;
-  background: var(--openbot-bg-control);
+  background: transparent;
+  box-shadow: none;
   color: var(--openbot-text-secondary);
   white-space: nowrap;
   font-size: 11px;
@@ -590,29 +593,73 @@
 }
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger > .context-meter-ring { width: 13px; height: 13px; flex: none; }
 .context-meter-ring { width: 13px; opacity: 0.9; }
-.context-meter-percent { color: var(--openbot-text-primary); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.context-meter-trigger[data-skin-context-anchor] { anchor-name: --skin-context-trigger; }
+@supports (position-anchor: --skin-context-trigger) and (position-try-fallbacks: flip-block) {
+  body:has(.context-meter-trigger[data-skin-context-anchor]) > [data-popper-positioner]:has(> .context-meter-popover) {
+    --skin-context-card-width: min(288px, calc(100vw - 16px));
+    position: fixed !important;
+    position-anchor: --skin-context-trigger;
+    inset: auto !important;
+    inset-inline-start: clamp(8px, anchor(start), calc(100% - var(--skin-context-card-width) - 8px)) !important;
+    inset-block-end: calc(anchor(start) + 8px) !important;
+    width: var(--skin-context-card-width);
+    min-width: 0 !important;
+    transform: none !important;
+    position-try-fallbacks: flip-block;
+    --kb-popper-content-transform-origin: bottom left !important;
+  }
+  body:dir(rtl) > [data-popper-positioner]:has(> .context-meter-popover) {
+    --kb-popper-content-transform-origin: bottom right !important;
+  }
+}
+.context-meter-percent {
+  color: var(--openbot-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .context-meter-tokens { color: var(--openbot-text-dim); font-family: var(--openbot-font-mono, ui-monospace, monospace); font-size: 11px; font-variant-numeric: tabular-nums; }
 .context-meter-categories { gap: 3px; padding-inline-start: 7px; border-inline-start: 1px solid var(--openbot-border-strong); }
 .context-meter-swatch { width: 12px; height: 3px; border-radius: 2px; }
 .context-meter-popover {
-  border-radius: 14px;
-  border: 1px solid var(--openbot-border-grouped);
+  box-sizing: border-box;
+  width: min(288px, calc(100vw - 16px));
+  max-height: min(calc(100dvh - 16px), var(--kb-popper-content-available-height, 100dvh));
+  overflow-y: auto;
+  gap: 9px;
+  padding: 13px;
+  border-radius: 16px;
+  border: 1px solid var(--skin-ring);
   backdrop-filter: none;
   font-size: 12px;
 }
-.context-meter-title,
-.context-meter-header { color: var(--openbot-text-secondary); font-size: 11.5px; }
+.context-meter-popover .context-meter-title { color: var(--openbot-text-primary); font-size: 13px; }
+.context-meter-popover .context-usage-bar { height: 6px; }
+.context-meter-popover .context-usage-threshold { top: -2px; bottom: -2px; background: var(--openbot-text-dim); }
+.context-meter-popover .context-meter-tokens { margin: 0; }
+.context-meter-popover .context-meter-note { color: var(--openbot-text-dim); font-size: 11.5px; }
 .context-meter-category-tokens { font-family: var(--openbot-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
-.context-meter-footer { color: var(--openbot-text-dim); font-size: 11.5px; }
-.context-meter-action {
-  height: 24px;
-  padding: 0 10px;
+.context-meter-popover .context-meter-footer {
+  flex-flow: row wrap;
+  gap: 6px;
+  margin: 1px 0 0;
+  padding: 9px 0 0;
+}
+.context-meter-popover .context-meter-action {
+  flex: 1 1 110px;
+  width: auto;
+  min-height: 30px;
+  height: auto;
+  justify-content: center;
+  padding: 4px 8px;
   border: 0;
-  border-radius: 7px;
-  background: var(--openbot-bg-control-hover);
+  border-radius: 8px;
+  background: transparent;
   color: var(--openbot-text-primary);
   font-size: 11.5px;
+  white-space: normal;
 }
+.context-meter-popover .context-meter-action:is(:hover, :focus-visible):not(:disabled) { background: var(--openbot-bg-control-hover); }
 .context-compaction-notice { color: var(--openbot-text-dim); font-size: 11px; }
 .context-compaction-notice-percent { font-variant-numeric: tabular-nums; }
 
@@ -1019,10 +1066,13 @@
   background: var(--skin-glass);
   box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
 }
-:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger,
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--openbot-bg-control-hover);
+  box-shadow: inset 0 0 0 1px var(--skin-ring);
+}
 .context-meter-popover {
-  background: var(--skin-drawer-glass);
-  box-shadow: inset 0 0 0 1px var(--skin-ring), var(--skin-shadow);
+  background: var(--openbot-bg-surface);
+  box-shadow: inset 0 1px var(--skin-glass-edge), var(--skin-shadow);
 }
 /* 「滚动到最新」空闲态：和其他悬浮控件同样的玻璃胶囊；有新消息时保留下方蓝色提示 */
 :is(.conversation-panel, .side-thread-panel) .scroll-to-latest {
