@@ -456,6 +456,10 @@
 /* Preserve native message alignment. */
 .message-entry-user,
 .message-entry-agent { padding-inline: 22px; }
+.conversation-panel > .conversation-scroll > :is(.virtual-chat-list, .conversation-live) {
+  /* The scroll area and message rows already supply 12px + 22px per side. */
+  max-inline-size: max(var(--skin-chat-column-width), calc(100% - 2 * (var(--skin-chat-gutter-limit) - 34px)));
+}
 .message-entry + .message-entry { margin-block-start: 10px; }
 .conversation-panel .message-entry-agent .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) {
   max-width: min(620px, 100%);
@@ -620,11 +624,16 @@
   background: transparent;
   box-shadow: none;
 }
+.conversation-panel > .composer-wrap {
+  /* Match the message row edges on wide layouts without taking space from narrow chats. */
+  --skin-composer-gutter: clamp(22px, (100% - var(--skin-chat-column-width)) / 2 + 22px, var(--skin-chat-gutter-limit));
+  padding-inline: var(--skin-composer-gutter);
+}
 .conversation-panel:has(> .conversation-header .provider-model-picker) > .composer-wrap {
   padding-block-end: 37px;
 }
 .app-frame.app-frame-sidebar-closed .conversation-panel > .composer-wrap {
-  padding-inline-start: 54px;
+  padding-inline-start: max(54px, var(--skin-composer-gutter));
 }
 :is(.conversation-panel, .side-thread-panel) .composer {
   box-sizing: border-box;
@@ -658,17 +667,22 @@
 /* The original picker and its portal stay under native control. */
 .conversation-panel {
   --skin-conversation-header-height: 62px;
+  --skin-chat-column-width: var(--conversation-column-width, 1440px);
+  --skin-chat-gutter-limit: 56px;
   --skin-model-picker-start: 22px;
-  --skin-model-picker-end: 22px;
+  --skin-model-picker-panel-inset: 0px;
+  --skin-model-picker-end: calc(var(--skin-model-picker-panel-inset) + clamp(
+    22px, (100% - var(--skin-model-picker-panel-inset) - var(--skin-chat-column-width)) / 2 + 22px, var(--skin-chat-gutter-limit)
+  ));
   /* Keep the native inspector reveal and apply the chat width in one layout. */
   transition-property: --side-panel-reveal;
 }
 .app-frame-sidebar-closed .conversation-panel { --skin-model-picker-start: 54px; }
 .conversation-panel[data-settings-panel]:not(.browser-panel-active) {
-  --skin-model-picker-end: calc(var(--settings-panel-width, 360px) + 22px);
+  --skin-model-picker-panel-inset: var(--settings-panel-width, 360px);
 }
 .conversation-panel.browser-panel-active {
-  --skin-model-picker-end: calc(var(--browser-panel-width, 380px) + 22px);
+  --skin-model-picker-panel-inset: var(--browser-panel-width, 380px);
 }
 .conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker {
   position: absolute;
