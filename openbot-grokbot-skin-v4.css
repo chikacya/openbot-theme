@@ -571,6 +571,10 @@
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger[data-skin-context-count]:after {
   content: attr(aria-label) " · " attr(data-skin-context-count) / "";
 }
+:is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger[data-skin-context-cached]:after {
+  content: attr(data-skin-context-cached) " · " attr(data-skin-context-count) /
+    attr(data-skin-context-cached) " " attr(data-skin-context-count);
+}
 :is(.conversation-panel, .side-thread-panel) .composer .context-meter-trigger > .context-meter-ring { width: 13px; height: 13px; flex: none; }
 .context-meter-ring { width: 13px; opacity: 0.9; }
 .context-meter-percent { color: var(--openbot-text-primary); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
