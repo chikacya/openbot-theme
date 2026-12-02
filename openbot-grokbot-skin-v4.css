@@ -22,12 +22,12 @@
   --openbot-accent-text: #6ba5ff;
   --openbot-accent-soft: rgba(59, 130, 246, 0.16);
   --openbot-radius-grouped: 16px;
-  --skin-glass: rgb(34 35 38 / 94%);
-  --skin-glass-sheen: linear-gradient(to bottom, rgb(255 255 255 / 7%), transparent 75%);
-  --skin-glass-edge: rgb(255 255 255 / 6%);
+  --skin-glass: rgb(41 42 46 / 88%);
+  --skin-glass-sheen: linear-gradient(to bottom, transparent 20%, rgb(12 13 16 / 20%));
+  --skin-glass-edge: rgb(158 161 172 / 5%);
   --skin-sidebar-surface: #121315;
-  --skin-drawer-glass: rgb(29 30 33 / 98%);
-  --skin-ring: rgb(255 255 255 / 9%);
+  --skin-drawer-glass: rgb(31 32 35 / 97%);
+  --skin-ring: rgb(147 150 162 / 17%);
   --skin-shadow: 0 4px 14px rgb(0 0 0 / 28%);
   --skin-user-bubble: #292a2f;
   --skin-user-text: #f4f4f6;
@@ -1153,7 +1153,7 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 }
 
 :root[data-openbot-color-scheme="dark"] {
-  --skin-sheet-sheen: linear-gradient(to bottom, rgb(255 255 255 / 3.5%), transparent 65%);
+  --skin-sheet-sheen: linear-gradient(to bottom, transparent 35%, rgb(12 13 16 / 14%));
 }
 /* Keep the reflection continuous across the native title and branch buttons. */
 :root[data-openbot-color-scheme="dark"] .conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button {
