@@ -466,6 +466,17 @@
 .message-attachment { border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
 .message-time { color: var(--openbot-text-dim); font-size: 11.5px; }
 .message-markdown pre { border-radius: 12px; }
+/* History can remount on navigation or scroll. Live steps animate in their own slot. */
+.conversation-scroll > .virtual-chat-list > .virtual-chat-row .agent-steps .agent-step:not([data-focused]) {
+  animation-name: none;
+}
+/* Match the resting state so mounting an already-open trace does not expand it again. */
+@starting-style {
+  .conversation-scroll > .virtual-chat-list > .virtual-chat-row .agent-steps-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
 /* 「↓ N 条新消息」：原生节点，做成蓝胶囊 */
 .unread-messages-banner,
 .unread-messages-jump {

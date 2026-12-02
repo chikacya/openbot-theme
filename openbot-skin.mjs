@@ -140,6 +140,8 @@ function attachConversationMetrics(style, updateChrome) {
   const panes = new Map();
   let serverButton;
   let frame = 0;
+  let lastChatAgent, chatEntrance;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function createPane(wrap) {
     const panel = wrap.parentElement;
@@ -406,6 +408,22 @@ function attachConversationMetrics(style, updateChrome) {
     const pinnedKey = row?.closest("[data-pinned-key]")?.dataset.pinnedKey;
     const agentId = row?.closest("[data-chat-id]")?.dataset.chatId ??
       (pinnedKey?.startsWith("agent:") ? pinnedKey.slice("agent:".length) : undefined);
+    const timeline = document.querySelector(
+      '.app-frame[data-window-page-kind="agents"] .conversation-panel > .conversation-scroll:not(.conversation-covered)',
+    );
+    if (agentId && timeline) {
+      if (lastChatAgent && lastChatAgent !== agentId && !reducedMotion.matches) {
+        chatEntrance?.cancel();
+        chatEntrance = timeline.animate([
+          { opacity: 0.68, translate: "0 5px" },
+          { opacity: 1, translate: "0 0" },
+        ], {
+          duration: 160,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+        });
+      }
+      lastChatAgent = agentId;
+    }
     const wraps = new Set(document.querySelectorAll(
       ".conversation-panel > .composer-wrap:not(.conversation-covered,[inert]), .side-thread-panel > .composer-wrap",
     ));
@@ -479,6 +497,7 @@ function attachConversationMetrics(style, updateChrome) {
       observer.disconnect();
       cancelAnimationFrame(frame);
       frame = 0;
+      chatEntrance?.cancel();
       for (const pane of panes.values()) pane.pause();
     } else {
       observer.observe(document.getElementById("root") ?? document.body, {
@@ -498,6 +517,7 @@ function attachConversationMetrics(style, updateChrome) {
     document.removeEventListener("DOMContentLoaded", syncVisibility);
     observer.disconnect();
     cancelAnimationFrame(frame);
+    chatEntrance?.cancel();
     unsubscribe?.();
     for (const pane of panes.values()) pane.dispose();
     if (serverButton) delete serverButton.dataset.skinServerName;
