@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { watch } from "node:fs";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { constants, setPriority } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -23,9 +25,85 @@ const log = join(root, "injector.log");
 const system32 = join(process.env.SystemRoot, "System32");
 const power = join(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
 const marker = "--openbot-v4-skin";
-const debugArgs = ["--remote-debugging-port=0", "--remote-debugging-address=127.0.0.1", marker];
+const debugArgs = [
+  "--remote-debugging-port=0",
+  "--remote-debugging-address=127.0.0.1",
+  marker,
+];
 const description = "OpenBot Theme Windows V4 injector";
 const quote = value => "'" + value.replaceAll("'", "''") + "'";
+let lastReport = "";
+let lastReportAt = 0;
+
+// The injector must never compete with OpenBot's renderer for the CPU, and a
+// repeating message must not keep growing the redirected log file.
+function report(message) {
+  const now = Date.now();
+  if (message === lastReport && now - lastReportAt < 60000) return;
+  lastReport = message;
+  lastReportAt = now;
+  console.error(message);
+}
+
+function lowerPriority(pid) {
+  try {
+    if (pid) setPriority(pid, constants.priority.PRIORITY_BELOW_NORMAL);
+    else setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch { /* Priority is only a hint. */ }
+}
+
+// One long-lived PowerShell process turns process starts into events, so the
+// daemon never has to spawn a shell or query WMI in the idle path.
+function watchProcesses({ signal, ready, exit }) {
+  const script = [
+    "$ErrorActionPreference='SilentlyContinue'",
+    "$parent='" + process.pid + "'",
+    "$source='openbotSkinWatch'",
+    "$query=\"SELECT * FROM __InstanceCreationEvent WITHIN 1 WHERE TargetInstance ISA 'Win32_Process' AND TargetInstance.Name='OpenBot.exe'\"",
+    "Register-CimIndicationEvent -Query $query -SourceIdentifier $source | Out-Null",
+    "if (Get-EventSubscriber -SourceIdentifier $source) {",
+    "  [Console]::Out.WriteLine('READY')",
+    "  while ($true) {",
+    "    if (-not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { exit }",
+    "    if (Wait-Event -SourceIdentifier $source -Timeout 60) {",
+    "      Remove-Event -SourceIdentifier $source",
+    "      [Console]::Out.WriteLine('START')",
+    "    }",
+    "  }",
+    "} else {",
+    "  [Console]::Out.WriteLine('POLL')",
+    "  $last=''",
+    "  while ($true) {",
+    "    if (-not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { exit }",
+    "    $ids=((Get-Process -Name OpenBot -ErrorAction SilentlyContinue | Sort-Object Id | ForEach-Object { $_.Id }) -join ',')",
+    "    if ($ids -ne $last) { $last=$ids; [Console]::Out.WriteLine('START') }",
+    "    Start-Sleep -Milliseconds 750",
+    "  }",
+    "}",
+  ].join("\n");
+  const child = spawn(power, ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+    "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], {
+    stdio: ["ignore", "pipe", "ignore"], windowsHide: true,
+  });
+  child.on("error", () => {});
+  child.on("close", exit);
+  if (child.pid) lowerPriority(child.pid);
+  if (child.stdout) {
+    let buffer = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", chunk => {
+      buffer += chunk;
+      let index;
+      while ((index = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, index).trim();
+        buffer = buffer.slice(index + 1);
+        if (line === "READY" || line === "POLL") ready();
+        else if (line === "START") signal();
+      }
+    });
+  }
+  return child;
+}
 
 async function ps(script) {
   const encoded = Buffer.from("$ErrorActionPreference='Stop'; " + script, "utf16le").toString("base64");
@@ -40,18 +118,20 @@ async function running() {
     "$session=(Get-Process -Id $PID).SessionId; " +
     "$p=Get-CimInstance Win32_Process -Filter \"Name='OpenBot.exe' AND SessionId=$session\" | " +
     "Where-Object { $_.ExecutablePath -eq " + quote(app) + " -and $_.CommandLine -and $_.CommandLine -notmatch '\\s--type=' }; " +
-    "$p | ForEach-Object { @{pid=$_.ProcessId; age=[Math]::Max(0,((Get-Date)-$_.CreationDate).TotalMilliseconds);" +
-    "command=$_.CommandLine; visible=([bool](Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle)} | ConvertTo-Json -Compress }"
+    "$p | ForEach-Object { $q=Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; " +
+    "@{pid=$_.ProcessId; age=((Get-Date)-$_.CreationDate).TotalMilliseconds; " +
+    "command=$_.CommandLine; visible=([bool]($q -and $q.MainWindowHandle))} } | ConvertTo-Json -Compress"
   );
-  return output ? output.split(/\r?\n/).map(line => {
-    const data = JSON.parse(line);
+  if (!output) return [];
+  const values = JSON.parse(output);
+  return (Array.isArray(values) ? values : [values]).map(data => {
     const args = data.command.replace(/^(?:"[^"]+"|\S+)\s*/, "").trim();
     return {
       pid: data.pid, age: data.age, visible: data.visible, args,
       managed: args.split(/\s+/).includes(marker),
       debugging: /(?:^|\s)--remote-debugging-port(?:=|\s)/.test(args),
     };
-  }) : [];
+  });
 }
 
 function alive(pid) {
@@ -106,9 +186,13 @@ async function requestClose(pid) {
 }
 
 async function handoff(candidate, shouldStop) {
-  const behavior = await readOptional(behaviorFile);
-  if (behavior && JSON.parse(behavior).keepRunningInBackground === true) {
-    console.log("OpenBot keeps running in the tray. Use the themed launch command after quitting OpenBot.");
+  let background = false;
+  try {
+    background = JSON.parse(await readOptional(behaviorFile)).keepRunningInBackground === true;
+  } catch { /* A missing or partial preference file keeps the default flow. */ }
+  if (background) {
+    const reason = candidate.args === "--updated" ? "The OpenBot updater relaunched without CDP." : "OpenBot keeps running in the tray.";
+    console.log(reason + " Quit OpenBot from the tray and run the themed launch command.");
     return;
   }
   if (await shouldStop() || !await requestClose(candidate.pid)) return;
@@ -120,7 +204,7 @@ async function handoff(candidate, shouldStop) {
     console.log("OpenBot kept running after a normal close request.");
     return;
   }
-  const args = candidate.args ? [candidate.args] : [];
+  const args = candidate.args === "--updated" ? ["--updated"] : [];
   try {
     await launch(await shouldStop() ? args : [...debugArgs, ...args]);
   } catch (error) {
@@ -135,10 +219,10 @@ async function readCss(path) {
   return readFile(path, "utf8");
 }
 
-async function syncWindows(endpoint, sessions, css) {
+async function syncWindows(endpoint, sessions, css, signal) {
   const targets = (await fetchJson(endpoint.port, "/json/list")).filter(mainPage);
   const ids = new Set(targets.map(target => target.id));
-  for (const [id, session] of sessions) {
+  for (const [id, { session }] of sessions) {
     if (!ids.has(id) || session.socket.readyState !== WebSocket.OPEN) {
       session.socket.close();
       sessions.delete(id);
@@ -146,14 +230,20 @@ async function syncWindows(endpoint, sessions, css) {
   }
   for (const target of targets) {
     if (sessions.has(target.id)) continue;
-    const session = await connect(endpoint.port, target.id);
+    let session;
     try {
+      session = await connect(endpoint.port, target.id);
       await installRule(session, css);
-      sessions.set(target.id, session);
-      console.log("V4 attached to OpenBot " + endpoint.pid);
+      sessions.set(target.id, { session });
+      session.socket.addEventListener("close", () => {
+        const attached = sessions.get(target.id);
+        if (attached?.session === session) sessions.delete(target.id);
+        signal();
+      }, { once: true });
+      console.log("Theme attached to OpenBot " + endpoint.pid);
     } catch (error) {
-      session.socket.close();
-      throw error;
+      session?.socket.close();
+      report(error.message);
     }
   }
 }
@@ -172,46 +262,148 @@ async function runDaemon() {
     if (error.code === "EEXIST") return;
     throw error;
   }
+  // Holding the lock means any stop request in the directory is stale.
+  await rm(stopFile, { force: true });
+  lowerPriority();
   const sessions = new Map();
   let endpoint = null;
   let pending = null;
   let stopped = false;
-  process.on("SIGINT", () => { stopped = true; });
+  let signalled = false;
+  let wake;
+  const pause = ms => new Promise(resolve => {
+    const timer = setTimeout(finish, ms);
+    function finish() {
+      clearTimeout(timer);
+      if (wake === finish) wake = undefined;
+      resolve();
+    }
+    wake = finish;
+  });
+  const signal = () => { signalled = true; wake?.(); };
   const shouldStop = async () => stopped || Boolean(await readOptional(stopFile));
+  const stop = () => { stopped = true; signal(); };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+  let watcher;
+  let watcherReady = false;
+  let watcherDelay = 2000;
+  let watcherTimer;
+  let wantWatcher = false;
+  // The subscription only matters while OpenBot is missing or undebugged, so it
+  // is torn down as soon as a themed session is attached.
+  const startWatcher = () => {
+    wantWatcher = true;
+    if (watcher || watcherTimer) return;
+    try {
+      watcher = watchProcesses({
+        signal,
+        ready: () => { watcherReady = true; watcherDelay = 2000; },
+        exit: () => {
+          watcher = undefined;
+          watcherReady = false;
+          if (wantWatcher) watcherTimer ??= setTimeout(() => { watcherTimer = undefined; startWatcher(); }, watcherDelay);
+        },
+      });
+    } catch { /* The loop falls back to timed polling. */ }
+    watcherDelay = Math.min(watcherDelay * 2, 30000);
+  };
+  const stopWatcher = () => {
+    wantWatcher = false;
+    if (watcherTimer) clearTimeout(watcherTimer);
+    watcherTimer = undefined;
+    watcher?.kill();
+    watcher = undefined;
+    watcherReady = false;
+  };
+  let directory;
   try {
-    const css = await readCss(join(root, cssName));
+    directory = watch(root, (_event, filename) => { if (!filename || filename === "stop") signal(); });
+    directory.on("error", () => {});
+  } catch { /* The stop file is still read on every pass. */ }
+  try {
+    let css;
+    for (let attempt = 0; !css; attempt++) {
+      try { css = await readCss(join(root, cssName)); }
+      catch (error) {
+        if (attempt >= 4) throw error;
+        await sleep(1000);
+      }
+    }
     let known = new Set((await running()).map(candidate => candidate.pid));
     await writeFile(readyFile, String(process.pid));
-    while (!await shouldStop()) {
-      try {
-        const processes = await running();
-        if (processes.length === 1) {
-          const current = processes[0];
-          if (!known.has(current.pid) && !current.debugging && current.age < 6000 &&
-              ["", "--updated"].includes(current.args)) pending = current.pid;
-          if (pending === current.pid && current.visible) {
+    const cycle = async () => {
+      if (endpoint && alive(endpoint.pid) && [...sessions.values()].some(
+        ({ session }) => session.socket.readyState === WebSocket.OPEN,
+      )) {
+        // The page listener remounts on navigation and a closed socket wakes
+        // this loop, so a connected session needs no work here at all.
+        stopWatcher();
+        return 15000;
+      }
+      startWatcher();
+      const processes = await running();
+      if (pending && !processes.some(current => current.pid === pending &&
+          current.age < (current.args === "--updated" ? 30000 : 12000))) pending = null;
+      let delay = 15000;
+      if (processes.length === 1) {
+        const current = processes[0];
+        const updated = current.args === "--updated";
+        if (!known.has(current.pid) && !current.debugging &&
+            ((current.args === "" && current.age < 6000) || (updated && current.age < 30000))) {
+          pending = current.pid;
+        }
+        known = new Set([current.pid]);
+        if (pending === current.pid) {
+          if (current.visible) {
             pending = null;
             await handoff(current, shouldStop);
+          } else {
+            // A cold launch has no window yet; keep watching until it appears.
+            delay = 700;
           }
         }
-        if (pending && !processes.some(current => current.pid === pending && current.age < 12000)) pending = null;
-        known = new Set(processes.map(candidate => candidate.pid));
-        const next = processes.some(candidate => candidate.debugging) ? await discover(processes) : null;
-        if (endpoint?.browserPath !== next?.browserPath) {
-          await Promise.allSettled([...sessions.values()].map(removeRule));
-          sessions.clear();
-          endpoint = next;
-        }
-        if (endpoint) await syncWindows(endpoint, sessions, css);
-      } catch (error) {
-        console.error(error.message);
+      } else if (!processes.length) {
+        known.clear();
       }
-      await sleep(800);
+      const debugging = processes.some(candidate => candidate.debugging);
+      const next = debugging ? await discover(processes) : null;
+      // A missed discovery is transient while the same OpenBot process is alive.
+      // Disconnect obsolete sessions without removing styles from an active renderer.
+      if (endpoint && (next ? next.browserPath !== endpoint.browserPath || next.pid !== endpoint.pid : !alive(endpoint.pid))) {
+        for (const { session } of sessions.values()) session.socket.close();
+        sessions.clear();
+        endpoint = null;
+      }
+      if (next) {
+        endpoint = next;
+        await syncWindows(endpoint, sessions, css, signal);
+        return 15000;
+      }
+      // OpenBot holds a debug port the browser has not published yet.
+      if (debugging) return 1200;
+      return watcherReady ? delay : Math.min(delay, 1500);
+    };
+    while (!await shouldStop()) {
+      signalled = false;
+      try {
+        const delay = await cycle();
+        if (!signalled) await pause(delay);
+      } catch (error) {
+        report(error.message);
+        if (!signalled) await pause(3000);
+      }
     }
+    stopped = true;
   } finally {
-    await Promise.allSettled([...sessions.values()].map(removeRule));
+    stopWatcher();
+    directory?.close();
+    await Promise.allSettled([...sessions.values()].map(({ session }) => removeRule(session)));
     await rm(readyFile, { force: true });
     await rm(lock, { force: true });
+    // A stray timer or watcher handle must never leave an unregistered daemon
+    // behind: the stop handshake relies on this process actually exiting.
+    process.exit(0);
   }
 }
 
@@ -220,11 +412,13 @@ const taskLookup = "$sid=[System.Security.Principal.WindowsIdentity]::GetCurrent
   "if($task -and $task.Description -ne " + quote(description) + "){throw 'The task name belongs to another program.'}; ";
 
 async function registerTask() {
-  const command = "Start-Process -FilePath " + quote(process.execPath) +
+  // Wait for Node itself so an OpenBot window launched by the injector can outlive a refresh.
+  const command = "$child=Start-Process -FilePath " + quote(process.execPath) +
     " -ArgumentList " + quote('"' + join(root, entry) + '" daemon') +
     " -WindowStyle Hidden -WorkingDirectory " + quote(root) +
     " -RedirectStandardOutput " + quote(log) +
-    " -RedirectStandardError " + quote(join(root, "injector-error.log")) + " -Wait";
+    " -RedirectStandardError " + quote(join(root, "injector-error.log")) +
+    " -PassThru; $child.WaitForExit(); exit $child.ExitCode";
   const encoded = Buffer.from(command, "utf16le").toString("base64");
   await ps(taskLookup +
     "$action=New-ScheduledTaskAction -Execute " + quote(power) + " -Argument " +
@@ -232,7 +426,8 @@ async function registerTask() {
     "$trigger=New-ScheduledTaskTrigger -AtLogOn -User $sid; " +
     "$principal=New-ScheduledTaskPrincipal -UserId $sid -LogonType Interactive -RunLevel Limited; " +
     "$settings=New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) " +
-    "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; " +
+    "-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries " +
+    "-RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1); " +
     "Register-ScheduledTask -TaskName $name -Description " + quote(description) +
     " -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null");
 }
@@ -243,6 +438,13 @@ async function stopDaemon() {
     await writeFile(stopFile, "stop");
     for (let attempt = 0; attempt < 100 && await injectorPid(); attempt++) await sleep(250);
     if (await injectorPid()) throw new Error("Windows injector is still stopping.");
+    // The stop file is advisory. A daemon that lost its lock is finished from
+    // the outside so the next start can never be blocked by a stray process.
+    for (let attempt = 0; attempt < 20 && alive(pid); attempt++) await sleep(250);
+    if (alive(pid)) {
+      await ps("Stop-Process -Id " + pid + " -Force -ErrorAction SilentlyContinue");
+      for (let attempt = 0; attempt < 20 && alive(pid); attempt++) await sleep(250);
+    }
   }
   await rm(lock, { force: true });
   await rm(readyFile, { force: true });
@@ -268,27 +470,38 @@ async function startDaemon() {
 
 async function copyPayload() {
   await readCss(join(source, cssName));
+  let changed = false;
   for (const file of files) {
     const from = join(source, file);
     const to = join(root, file);
     if (from.toLowerCase() === to.toLowerCase()) continue;
+    const content = await readFile(from, "utf8");
+    if (await readOptional(to) === content) continue;
     const temp = to + "." + process.pid + ".tmp";
     try {
-      await copyFile(from, temp);
+      await writeFile(temp, content);
       await rename(temp, to);
     } finally {
       await rm(temp, { force: true });
     }
+    changed = true;
   }
+  return changed;
 }
 
 async function install(refresh = false) {
   await stat(app);
   if (refresh) await ps(taskLookup + "if(-not $task){throw 'Install the Windows skin first.'}");
   await mkdir(root, { recursive: true });
-  await stopDaemon();
-  await copyPayload();
+  const changed = await copyPayload();
   await registerTask();
+  // Restarting the injector drops the CDP sessions, so an update with the same
+  // payload keeps the current theme untouched.
+  if (!changed && await injectorPid()) {
+    console.log("Windows skin is already up to date.");
+    return;
+  }
+  await stopDaemon();
   await startDaemon();
   console.log(refresh ? "Windows skin refreshed." : "Windows skin installed. Open OpenBot normally on the next launch.");
 }
@@ -315,7 +528,11 @@ async function inspectStyle(session, markerToCheck) {
 }
 
 async function verify(reload) {
-  const endpoint = await discover(await running());
+  const processes = await running();
+  const endpoint = await discover(processes);
+  if (!endpoint && processes.some(candidate => !candidate.debugging && candidate.args === "--updated")) {
+    throw new Error("The OpenBot updater relaunched without CDP. Quit OpenBot from the tray and run the Windows skin launch command.");
+  }
   if (!endpoint) throw new Error("No OpenBot loopback CDP session.");
   const target = (await fetchJson(endpoint.port, "/json/list")).find(mainPage);
   if (!target) throw new Error("OpenBot main window is still loading.");

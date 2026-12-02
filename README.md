@@ -16,7 +16,7 @@ The screenshots use sample data.
 
 ## Install
 
-Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client first. Use `/Applications/OpenBot.app` on macOS (tested with 0.81.1) or `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` on Windows (tested with 0.81.2).
+Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client first. Use `/Applications/OpenBot.app` on macOS (tested with 0.81.1) or `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` on Windows (tested with 0.81.3). The shared theme disables historical step-entry replay when switching bots.
 
 Paste the command for your platform to download and install the theme.
 
@@ -50,7 +50,7 @@ If **Keep running in background** is enabled, or OpenBot stays unthemed after a 
 node "$env:APPDATA\OpenBot Skin\openbot-skin-windows.mjs" launch
 ```
 
-With that setting enabled, reopening a themed session from the tray keeps the theme active. Use the command again after fully quitting OpenBot.
+With that setting enabled, reopening the same session from the tray keeps the theme active. The Windows updater starts a new session without the theme's debugging flags. If the theme is missing after an update, quit from the tray and use the command again.
 
 ## Verify, update, or uninstall
 
