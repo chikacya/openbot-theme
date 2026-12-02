@@ -457,11 +457,11 @@ function attachConversationMetrics(style, updateChrome) {
       return (live && (!eventTime || now - eventTime < 3500)) || Boolean(domSample);
     }
 
-    function renderRateLabel(receiving = isReceiving(performance.now())) {
+    function renderRateLabel() {
       const rate = lastRate || previousRate;
       const value = rate > 0
         ? `≈ ${rate} tok/s`
-        : (receiving ? (zh ? "等待输出" : "Waiting for text") : "—");
+        : "—";
       const rateText = `${zh ? "生成速度" : "Output speed"} ${value}`;
       if (speed.textContent !== rateText) speed.textContent = rateText;
     }
@@ -471,7 +471,7 @@ function attachConversationMetrics(style, updateChrome) {
       const now = performance.now();
       updateRateFromRenderer(composer, now);
       const receiving = isReceiving(now);
-      renderRateLabel(receiving);
+      renderRateLabel();
       if (!receiving) saveMetrics();
       if (domSample) scheduleRate(700);
       else if (receiving && eventTime) scheduleRate(Math.max(1, 3500 - (now - eventTime)));
