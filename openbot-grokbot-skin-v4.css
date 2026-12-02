@@ -328,6 +328,15 @@
   letter-spacing: 0.02em;
 }
 .sidebar .sidebar-section-chevron { opacity: 0.35; }
+.sidebar:not(.sidebar-compact) .agent-row.sidebar-pinned-row {
+  height: auto;
+  min-height: 96px;
+  padding: 3px 6px 2px;
+  row-gap: 5px;
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-copy {
+  min-height: 30px;
+}
 /* Keep the compact avatar column at its native width. */
 .app-frame .sidebar.sidebar-compact { padding-inline: 0; }
 .sidebar .agent-row > .agent-row-avatar { flex-shrink: 0; }
