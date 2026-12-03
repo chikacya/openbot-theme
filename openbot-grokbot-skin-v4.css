@@ -251,37 +251,40 @@
   }
   .window-rail-group .credits-rail-chip[data-empty] > .credits-rail-count { visibility: hidden; }
 
-  /* Match from the rail so chat updates do not invalidate the whole window. */
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) {
+  /* Use the small launcher when there is no visible full-width chat sidebar. */
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)) {
     --skin-rail-offset: var(--skin-server-rail-width);
     --skin-rail-width: 44px;
     inset-inline-start: anchor(start, 0px);
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) .window-rail-server-slot {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)) .window-rail-server-slot {
     display: none;
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)) .skin-rail-toggle {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)) .skin-rail-toggle {
     inset-inline: 5px auto;
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)):has(> .skin-rail-toggle[aria-expanded="true"]) {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)):has(> .skin-rail-toggle[aria-expanded="true"]) {
     padding-block-end: 8px;
     inset-block-end: 102px;
     overflow: visible;
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)):has(> .skin-rail-toggle[aria-expanded="true"]) .skin-rail-toggle {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)):has(> .skin-rail-toggle[aria-expanded="true"]) .skin-rail-toggle {
     inset-inline-start: 5px;
     inset-block-end: -96px;
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)):has(> .skin-rail-toggle[aria-expanded="true"])::before {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)):has(> .skin-rail-toggle[aria-expanded="true"])::before {
     inset-block-end: 0;
   }
-  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed)):has(> .skin-rail-toggle[aria-expanded="true"])::after {
+  :scope:has(~ .app-frame:is(.app-frame-sidebar-compact,.app-frame-sidebar-closed,.app-frame-page-open)):has(> .skin-rail-toggle[aria-expanded="true"])::after {
     position: absolute;
     inset-inline-start: 0;
     inset-block-start: 100%;
     width: 44px;
     height: 102px;
     content: "";
+  }
+  :scope:has(~ .app-frame.app-frame-page-open) {
+    background: transparent;
   }
 }
 /* 给入口栏让位，避免最后一条 Bot 被压在栏下 */
@@ -1102,6 +1105,10 @@
 }
 :root .app-window .app-frame > .sidebar {
   background-color: var(--skin-sidebar-surface);
+}
+:root .app-window .app-frame-page-open > .sidebar {
+  background: transparent;
+  box-shadow: none;
 }
 .app-window .app-frame > .sidebar > .sidebar-topbar {
   border-block-end: 0;
