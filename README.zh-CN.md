@@ -16,7 +16,7 @@
 
 ## 安装
 
-先安装 [Node.js 22 或更新版本](https://nodejs.org/en/download)和官方 OpenBot。macOS 默认安装位置是 `/Applications/OpenBot.app`，已在 0.81.1 验证。Windows 默认安装位置是 `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe`，已在 0.81.3 验证。共用主题会在切换 Bot 时关闭历史步骤的入场动画。
+先安装 [Node.js 22 或更新版本](https://nodejs.org/en/download)和官方 OpenBot。macOS 默认安装位置是 `/Applications/OpenBot.app`，已在 0.81.1 验证。Windows 默认安装位置是 `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe`，已在 0.82.0 验证。共用主题会在切换 Bot 时关闭历史步骤的入场动画。
 
 复制对应命令即可自动下载并安装主题。
 
@@ -42,15 +42,13 @@
 
 ## Windows 启动
 
-如果安装时 OpenBot 已经在运行，先从系统托盘菜单退出。然后从开始菜单或桌面使用原来的 **OpenBot** 快捷方式启动。
+从开始菜单或桌面使用原来的 **OpenBot** 快捷方式启动即可。正常快捷方式启动和 OpenBot 自动更新都不带主题所需的调试参数，注入器会监视这类会话，把刚启动的那个带参数重启一次。开启「后台常驻」时同样生效，所以更新后皮肤会自动回来。
 
-如果开启了「后台常驻」，或完全退出后正常重开仍没有加载主题，从系统托盘退出 OpenBot，再运行：
+已经以无主题状态运行超过一分钟的会话不会被强制结束。请从系统托盘退出后再重新打开，或运行：
 
 ```powershell
 node "$env:APPDATA\OpenBot Skin\openbot-skin-windows.mjs" launch
 ```
-
-开启后台常驻后，从托盘重新打开当前会话时会保留主题。Windows 更新器启动的新会话不带主题所需的调试参数。更新后如果皮肤掉了，从托盘退出，再运行上面的命令。
 
 ## 验证、更新和卸载
 

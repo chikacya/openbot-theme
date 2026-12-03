@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFile, spawn } from "node:child_process";
 import { watch } from "node:fs";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { constants, setPriority } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -16,7 +16,6 @@ const cssName = "openbot-grokbot-skin-v4.css";
 const files = [entry, "openbot-skin.mjs", cssName];
 const app = join(process.env.LOCALAPPDATA, "Programs", "OpenBot", "OpenBot.exe");
 const portFile = join(process.env.APPDATA, "OpenBot", "DevToolsActivePort");
-const behaviorFile = join(dirname(portFile), "openbot-app-behavior-preference-v1.json");
 const root = join(process.env.APPDATA, "OpenBot Skin");
 const lock = join(root, "injector.pid");
 const stopFile = join(root, "stop");
@@ -32,8 +31,28 @@ const debugArgs = [
 ];
 const description = "OpenBot Theme Windows V4 injector";
 const quote = value => "'" + value.replaceAll("'", "''") + "'";
+// An instance younger than this came from the desktop shortcut or from OpenBot's
+// own updater, and no user work can depend on it yet.
+const freshWindow = 60000;
 let lastReport = "";
 let lastReportAt = 0;
+let logSize = -1;
+
+// The daemon runs with a hidden console, so messages handed to console.log would
+// sit in a block-buffered pipe. Operator events go straight to the log file.
+async function record(message) {
+  if (process.stdout.isTTY) console.log(message);
+  const line = new Date().toISOString().slice(0, 19).replace("T", " ") + " " + message + "\n";
+  try {
+    if (logSize < 0) logSize = (await stat(log).catch(() => ({ size: 0 }))).size;
+    if (logSize > 262144) {
+      await writeFile(log, "");
+      logSize = 0;
+    }
+    await appendFile(log, line);
+    logSize += Buffer.byteLength(line);
+  } catch { /* Diagnostics must never break the injector. */ }
+}
 
 // The injector must never compete with OpenBot's renderer for the CPU, and a
 // repeating message must not keep growing the redirected log file.
@@ -43,6 +62,7 @@ function report(message) {
   lastReport = message;
   lastReportAt = now;
   console.error(message);
+  record(message);
 }
 
 function lowerPriority(pid) {
@@ -185,32 +205,66 @@ async function requestClose(pid) {
   )) === "True";
 }
 
-async function handoff(candidate, shouldStop) {
-  let background = false;
-  try {
-    background = JSON.parse(await readOptional(behaviorFile)).keepRunningInBackground === true;
-  } catch { /* A missing or partial preference file keeps the default flow. */ }
-  if (background) {
-    const reason = candidate.args === "--updated" ? "The OpenBot updater relaunched without CDP." : "OpenBot keeps running in the tray.";
-    console.log(reason + " Quit OpenBot from the tray and run the themed launch command.");
-    return;
-  }
-  if (await shouldStop() || !await requestClose(candidate.pid)) return;
-  for (let attempt = 0; attempt < 60 && alive(candidate.pid); attempt++) await sleep(250);
-  const processes = await running();
-  if (processes.length) {
-    const previous = processes.find(current => current.pid === candidate.pid);
-    if (previous && !previous.visible) await launch();
-    console.log("OpenBot kept running after a normal close request.");
-    return;
-  }
+async function stopProcess(pid) {
+  await ps(
+    "$p=Get-Process -Id " + pid + " -ErrorAction SilentlyContinue; " +
+    "if($p -and $p.Path -eq " + quote(app) + "){Stop-Process -Id " + pid + " -Force}"
+  ).catch(() => {});
+}
+
+async function gone(pid, attempts, ms) {
+  for (let attempt = 0; attempt < attempts && alive(pid); attempt++) await sleep(ms);
+  return !alive(pid);
+}
+
+async function relaunch(candidate, shouldStop) {
   const args = candidate.args === "--updated" ? ["--updated"] : [];
-  try {
-    await launch(await shouldStop() ? args : [...debugArgs, ...args]);
-  } catch (error) {
-    await launch(args);
-    throw error;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    // Let Electron release its single-instance lock before starting again.
+    await sleep(400);
+    try {
+      await launch(await shouldStop() ? args : [...debugArgs, ...args]);
+    } catch (error) {
+      await launch(args);
+      throw error;
+    }
+    for (let wait = 0; wait < 10; wait++) {
+      await sleep(200);
+      const restarted = (await running()).some(current => current.pid !== candidate.pid && current.age < 5000);
+      if (restarted) return;
+    }
   }
+  record("OpenBot did not come back with the themed arguments.");
+}
+
+// OpenBot can appear without CDP: its own updater relaunches the new build with
+// plain arguments, and the desktop shortcut never carries ours. A tray-resident
+// instance also survives a window close, so a fresh unmanaged instance is
+// restarted once with the themed arguments instead of waiting for the user to
+// quit it and run the launch command by hand.
+async function handoff(candidate, shouldStop) {
+  if (await shouldStop() || !alive(candidate.pid)) return true;
+  if (candidate.visible) {
+    // A window close first: it lets OpenBot flush its own state. The return
+    // value is not a reliable signal, and a tray-resident app ignores it anyway.
+    await requestClose(candidate.pid).catch(() => {});
+    if (!await gone(candidate.pid, 12, 250)) {
+      await stopProcess(candidate.pid);
+      if (!await gone(candidate.pid, 20, 250)) {
+        record("OpenBot survived a forced stop.");
+        return false;
+      }
+      record("Restarted a tray-resident OpenBot with the themed arguments.");
+    }
+  } else {
+    // No window yet, so nothing can be lost by restarting right away.
+    await stopProcess(candidate.pid);
+    if (!await gone(candidate.pid, 20, 250)) return false;
+    record("Restarted a starting OpenBot with the themed arguments.");
+  }
+  if (await shouldStop()) return true;
+  await relaunch(candidate, shouldStop);
+  return true;
 }
 
 async function readCss(path) {
@@ -240,7 +294,7 @@ async function syncWindows(endpoint, sessions, css, signal) {
         if (attached?.session === session) sessions.delete(target.id);
         signal();
       }, { once: true });
-      console.log("Theme attached to OpenBot " + endpoint.pid);
+      record("Theme attached to OpenBot " + endpoint.pid);
     } catch (error) {
       session?.socket.close();
       report(error.message);
@@ -330,7 +384,7 @@ async function runDaemon() {
         await sleep(1000);
       }
     }
-    let known = new Set((await running()).map(candidate => candidate.pid));
+    let skipped = new Set();
     await writeFile(readyFile, String(process.pid));
     const cycle = async () => {
       if (endpoint && alive(endpoint.pid) && [...sessions.values()].some(
@@ -344,27 +398,34 @@ async function runDaemon() {
       startWatcher();
       const processes = await running();
       if (pending && !processes.some(current => current.pid === pending &&
-          current.age < (current.args === "--updated" ? 30000 : 12000))) pending = null;
+          current.age < freshWindow)) pending = null;
+      for (const pid of skipped) if (!processes.some(current => current.pid === pid)) skipped.delete(pid);
       let delay = 15000;
       if (processes.length === 1) {
         const current = processes[0];
-        const updated = current.args === "--updated";
-        if (!known.has(current.pid) && !current.debugging &&
-            ((current.args === "" && current.age < 6000) || (updated && current.age < 30000))) {
-          pending = current.pid;
+        // Any unmanaged instance is a fresh start: the updater relaunch or a
+        // normal shortcut launch. Ask it to come back with CDP once.
+        if (!current.debugging && !current.managed && !skipped.has(current.pid)) {
+          if (current.age < freshWindow) {
+            pending = current.pid;
+          } else {
+            // An instance that has been running unthemed for longer may hold
+            // real work, so it is only reported, never restarted.
+            skipped.add(current.pid);
+            record("OpenBot is running without CDP; leaving this instance alone.");
+          }
         }
-        known = new Set([current.pid]);
         if (pending === current.pid) {
           if (current.visible) {
             pending = null;
-            await handoff(current, shouldStop);
+            if (!await handoff(current, shouldStop)) skipped.add(current.pid);
           } else {
             // A cold launch has no window yet; keep watching until it appears.
             delay = 700;
           }
         }
       } else if (!processes.length) {
-        known.clear();
+        skipped.clear();
       }
       const debugging = processes.some(candidate => candidate.debugging);
       const next = debugging ? await discover(processes) : null;
@@ -413,10 +474,11 @@ const taskLookup = "$sid=[System.Security.Principal.WindowsIdentity]::GetCurrent
 
 async function registerTask() {
   // Wait for Node itself so an OpenBot window launched by the injector can outlive a refresh.
+  // Only stderr is redirected: the injector appends to injector.log itself, and
+  // two writers on one handle would clobber each other's offsets.
   const command = "$child=Start-Process -FilePath " + quote(process.execPath) +
     " -ArgumentList " + quote('"' + join(root, entry) + '" daemon') +
     " -WindowStyle Hidden -WorkingDirectory " + quote(root) +
-    " -RedirectStandardOutput " + quote(log) +
     " -RedirectStandardError " + quote(join(root, "injector-error.log")) +
     " -PassThru; $child.WaitForExit(); exit $child.ExitCode";
   const encoded = Buffer.from(command, "utf16le").toString("base64");
@@ -530,8 +592,8 @@ async function inspectStyle(session, markerToCheck) {
 async function verify(reload) {
   const processes = await running();
   const endpoint = await discover(processes);
-  if (!endpoint && processes.some(candidate => !candidate.debugging && candidate.args === "--updated")) {
-    throw new Error("The OpenBot updater relaunched without CDP. Quit OpenBot from the tray and run the Windows skin launch command.");
+  if (!endpoint && processes.some(candidate => !candidate.debugging && !candidate.managed)) {
+    throw new Error("OpenBot is running without CDP. Quit it from the tray and run the Windows skin launch command.");
   }
   if (!endpoint) throw new Error("No OpenBot loopback CDP session.");
   const target = (await fetchJson(endpoint.port, "/json/list")).find(mainPage);
@@ -546,12 +608,14 @@ async function verify(reload) {
       await session.call("Page.reload");
     }
     let result;
-    for (let attempt = 0; attempt < (reload ? 40 : 1); attempt++) {
+    // A freshly restarted window publishes its target before the injector has
+    // attached, so give the first check a few seconds before failing.
+    for (let attempt = 0; attempt < (reload ? 40 : 20); attempt++) {
       result = await inspectStyle(session, reloadMarker).catch(error => {
         if (!reload) throw error;
       });
-      if (result?.rules && result.reloaded) break;
-      if (reload) await sleep(200);
+      if (result?.rules && result.reloaded && (!reload || result.rail)) break;
+      await sleep(200);
     }
     if (!result?.rules || !result.reloaded) throw new Error("OpenBot main window does not have the V4 stylesheet.");
     const { rules, rail, radius } = result;

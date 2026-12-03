@@ -16,7 +16,7 @@ The screenshots use sample data.
 
 ## Install
 
-Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client first. Use `/Applications/OpenBot.app` on macOS (tested with 0.81.1) or `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` on Windows (tested with 0.81.3). The shared theme disables historical step-entry replay when switching bots.
+Install [Node.js 22 or newer](https://nodejs.org/en/download) and the official OpenBot desktop client first. Use `/Applications/OpenBot.app` on macOS (tested with 0.81.1) or `%LOCALAPPDATA%\Programs\OpenBot\OpenBot.exe` on Windows (tested with 0.82.0). The shared theme disables historical step-entry replay when switching bots.
 
 Paste the command for your platform to download and install the theme.
 
@@ -42,15 +42,13 @@ If OpenBot was already open during installation, quit it fully with **⌘Q**. Re
 
 ## Start OpenBot on Windows
 
-If OpenBot was already running during installation, quit it from its system tray menu. Open it again from the original **OpenBot** shortcut in Start or on the desktop.
+Open OpenBot from the original **OpenBot** shortcut in Start or on the desktop. A normal shortcut launch and an OpenBot update both start the app without the theme's debugging flags, so the injector watches for those sessions and restarts a fresh one once with the flags. This also works when **Keep running in background** is enabled, and it means a themed session comes back by itself after an update.
 
-If **Keep running in background** is enabled, or OpenBot stays unthemed after a full quit and restart, exit it from the system tray and run:
+A session that has already been running unthemed for longer than a minute is never killed. Quit that one from the system tray and reopen it, or run:
 
 ```powershell
 node "$env:APPDATA\OpenBot Skin\openbot-skin-windows.mjs" launch
 ```
-
-With that setting enabled, reopening the same session from the tray keeps the theme active. The Windows updater starts a new session without the theme's debugging flags. If the theme is missing after an update, quit from the tray and use the command again.
 
 ## Verify, update, or uninstall
 
