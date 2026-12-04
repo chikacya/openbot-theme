@@ -441,6 +441,10 @@
 .sidebar .sidebar-new-button > svg { width: 15px; height: 15px; }
 
 /* ---------- 4. 对话区 ---------- */
+.app-frame[data-window-page="agents"] > .app-frame-panes.server-connection-workspace {
+  /* Focusing the model menu must not scroll the shell around the chat timeline. */
+  overflow: clip;
+}
 .conversation-panel { background: var(--openbot-bg-canvas); }
 .conversation-panel > .conversation-header {
   height: var(--left-header-height, 38px);
