@@ -742,6 +742,10 @@
   max-inline-size: min(240px, calc(100% - var(--skin-model-picker-start) - var(--skin-model-picker-end)));
   -webkit-app-region: no-drag;
 }
+.conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker:has(> [data-popper-positioner] > .provider-model-popover) {
+  /* The model menu mounts inside the picker and inherits its stacking context. */
+  z-index: var(--openbot-layer-popover, 60);
+}
 .conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-trigger {
   display: flex;
   max-width: 100%;
