@@ -608,13 +608,13 @@ async function verify(reload) {
       await session.call("Page.reload");
     }
     let result;
-    // A freshly restarted window publishes its target before the injector has
-    // attached, so give the first check a few seconds before failing.
-    for (let attempt = 0; attempt < (reload ? 40 : 20); attempt++) {
+    // A freshly restarted window publishes its target before the theme and the
+    // window shell are in place, so give the check a few seconds.
+    for (let attempt = 0; attempt < (reload ? 40 : 30); attempt++) {
       result = await inspectStyle(session, reloadMarker).catch(error => {
         if (!reload) throw error;
       });
-      if (result?.rules && result.reloaded && (!reload || result.rail)) break;
+      if (result?.rules && result.reloaded && result.rail) break;
       await sleep(200);
     }
     if (!result?.rules || !result.reloaded) throw new Error("OpenBot main window does not have the V4 stylesheet.");
