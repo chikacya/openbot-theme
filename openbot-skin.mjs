@@ -138,6 +138,10 @@ async function connect(port, id) {
 function attachConversationMetrics(style, updateChrome) {
   const agent = window.openbot?.agent;
   const panes = new Map();
+  const seenStepSummaries = new WeakSet();
+  const stepSummary = ".conversation-scroll .agent-steps > .agent-steps-bar > button.agent-steps-header[aria-expanded]";
+  const stepMount = ".conversation-panel, .side-thread-panel, .conversation-scroll, .virtual-chat-list, .virtual-chat-row, " +
+    ".conversation-live, .message-steps, .agent-steps, .agent-steps-bar";
   let serverButton;
   let frame = 0;
   let lastChatAgent, chatEntrance;
@@ -560,6 +564,17 @@ function attachConversationMetrics(style, updateChrome) {
   const unsubscribe = agent?.onEvent?.(event => {
     for (const pane of panes.values()) pane.onAgentEvent(event);
   });
+
+  function initializeStepSummary(button) {
+    if (seenStepSummaries.has(button)) return;
+    seenStepSummaries.add(button);
+    const group = button.closest(".agent-steps");
+    const liveOrFocused = "[data-live], [data-focused]";
+    if (button.ariaExpanded === "true" && !group.contains(document.activeElement) &&
+        !group.closest(".agent-activity-entry[data-state=active]") &&
+        !group.matches(liveOrFocused) && !group.querySelector(liveOrFocused)) button.click();
+  }
+
   function requestUpdate() {
     if (frame || document.hidden) return;
     frame = requestAnimationFrame(() => {
@@ -581,6 +596,13 @@ function attachConversationMetrics(style, updateChrome) {
       const target = record.target;
       if (record.type === "childList") {
         if (target.matches?.(shell)) requestUpdate();
+        for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          if (node.matches(stepSummary)) initializeStepSummary(node);
+          else if (node.matches(stepMount)) {
+            node.querySelectorAll(stepSummary).forEach(initializeStepSummary);
+          }
+        }
         if (target.matches?.(".conversation-live, .virtual-chat-list, .virtual-chat-row, .message-entry-agent")) {
           for (const node of record.addedNodes) {
             if (!(node instanceof Element) || !node.matches("[data-streaming]") && !node.querySelector("[data-streaming]")) continue;
@@ -613,6 +635,7 @@ function attachConversationMetrics(style, updateChrome) {
         attributeFilter: ["aria-pressed", "aria-selected", "data-selected", "data-thread-id", "inert",
           "title", "aria-label", "stroke-dasharray", "data-streaming"] });
       observer.observe(document.documentElement, { attributeFilter: ["lang"] });
+      document.querySelectorAll(stepSummary).forEach(initializeStepSummary);
       update();
       for (const pane of panes.values()) pane.resume();
     }
@@ -809,12 +832,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 2) {
+      if (style.skinMetricsVersion !== 3) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 2;
+        style.skinMetricsVersion = 3;
       }
     };
     if (document.head) mount();
