@@ -284,6 +284,10 @@
     content: "";
   }
   :scope:has(~ .app-frame.app-frame-page-open) {
+    /* Standalone pages hide the sidebar anchor. Keep the launcher reachable. */
+    --skin-rail-offset: 0px;
+    position-visibility: always;
+    inset-inline-start: 0;
     background: transparent;
   }
 }
