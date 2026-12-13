@@ -570,8 +570,9 @@ function attachConversationMetrics(style, updateChrome) {
 
   // Watch shell changes, ignoring mutations within messages and the editable input.
   const shell = "#root, .app-window, .app-frame, .app-frame-panes, .server-connection-workspace, .server-connection-content, " +
-    ".window-rail, .window-rail-group, .window-rail-server-slot, " +
-    ".sidebar, .sidebar-topbar, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, " +
+    ".window-rail, .window-rail-group, .window-rail-server-slot, .server-rail-remote-list, " +
+    ".server-rail-server-item, .server-rail-tooltip-trigger, " +
+    ".sidebar, .sidebar-topbar, .sidebar-tabs-list, .sidebar-tabs-root, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, " +
     ".conversation-panel, .conversation-header, .conversation-heading-group, .conversation-agent-name, " +
     ".agent-threads-tabs, .side-panel-tabs, .side-thread-panel, .composer-wrap, .composer, " +
     ".composer-toolbar, .composer-primary-actions, .settings-panel, .agent-settings-avatar-picker";
@@ -595,7 +596,7 @@ function attachConversationMetrics(style, updateChrome) {
         const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
         if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
       } else if (record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
-          ".sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, html")) {
+          ".sidebar-tab, .sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, .server-rail-button, html")) {
         requestUpdate();
       }
     }
@@ -644,32 +645,50 @@ function attachFloatingChrome(style) {
   const listen = { signal: events.signal };
   const titleSelector = ".conversation-panel > .conversation-header .conversation-title";
   const label = (chinese, english) => document.documentElement.lang.startsWith("zh") ? chinese : english;
-  let drawer, sideIdentity;
+  let drawer, sideIdentity, chatFilter;
   let drawerPinned = false;
   const drawerRails = new WeakSet();
   let contextHover, contextTimer, contextAnchor;
-  const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini" };
+  const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini", opencode: "OpenCode" };
+  const usageLabels = new WeakMap();
   let usageLocale, percentage;
 
   function updateUsage() {
-    if (drawer?.getAttribute("aria-expanded") !== "true") return;
+    if (!drawer) return;
     const language = document.documentElement.lang || undefined;
     if (!percentage || usageLocale !== language) {
       usageLocale = language;
       percentage = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
     }
     for (const button of drawer.parentElement.querySelectorAll(".window-rail-usage:not(.window-rail-usage-more)")) {
-      const provider = button.querySelector(".window-rail-usage-logo")?.dataset.provider;
-      const name = providerNames[provider] ?? label("账号用量", "Account usage");
+      const usageLabel = button.getAttribute("aria-label");
+      const cacheKey = usageLabel?.includes("%") ? [language, usageLabel].join("\n") : null;
+      if (cacheKey && usageLabels.get(button) === cacheKey) continue;
+      if (cacheKey) usageLabels.set(button, cacheKey);
+      const provider = button.dataset.provider ?? button.querySelector(".window-rail-usage-logo")?.dataset.provider;
+      const nativeName = usageLabel?.match(/^(.+?)(?:\s*的用量\s*[：:]|\s+usage\s*:)/i)?.[1]?.trim();
+      const name = providerNames[provider] ?? nativeName ?? label("账号用量", "Account usage");
       if (button.dataset.skinUsageName !== name) button.dataset.skinUsageName = name;
       // The native ring uses a 0–100 path. An existing track without an arc has zero remaining.
-      const windows = button.querySelectorAll(".window-rail-usage-ring > g");
+      const windows = button.querySelectorAll(".window-rail-usage-ring > g, .window-rail-usage-ring:not(:has(> g))");
       const remaining = [...windows].map(window => {
         const dash = window.querySelector(".window-rail-usage-arc")?.getAttribute("stroke-dasharray");
         return dash ? Number(dash.split(/\s+/)[0]) : 0;
       }).filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
-      const value = remaining.length ? percentage.format(Math.min(...remaining) / 100) : "—";
+      const minimum = remaining.length ? Math.min(...remaining) : null;
+      const value = minimum === null ? "—" : percentage.format(minimum / 100);
+      button.style.setProperty("--skin-remaining", (minimum ?? 0) + "%");
       if (button.dataset.skinUsageValue !== value) button.dataset.skinUsageValue = value;
+    }
+  }
+
+  function updateServerTabs() {
+    for (const button of document.querySelectorAll(".app-frame > .server-rail button.server-rail-button:not(.server-rail-action,.server-rail-folder)")) {
+      // Native labels append connection status after the name. Keep the full accessible label.
+      const label = button.getAttribute("aria-label") ?? "";
+      const name = label.replace(/^(?:Server|服务器)\s+/i, "").replace(/, (?:出错|Error)(?:, .*|$)/i, "");
+      button.toggleAttribute("data-skin-server-error", /, (?:出错|Error)(?:, |$)/i.test(label));
+      if (name && button.dataset.skinServerTabName !== name) button.dataset.skinServerTabName = name;
     }
   }
 
@@ -717,8 +736,7 @@ function attachFloatingChrome(style) {
 
   function setDrawer(open) {
     drawer?.setAttribute("aria-expanded", String(open));
-    if (open) updateUsage();
-    else drawerPinned = false;
+    if (!open) drawerPinned = false;
   }
 
   function mountDrawer(rail) {
@@ -738,6 +756,13 @@ function attachFloatingChrome(style) {
       }, listen);
     }
     drawer.addEventListener("click", () => {
+      // Delegate to the native Agents action so nested pages return in one step.
+      const home = rail.querySelector(":scope > .window-rail-group button:has(.lucide-bot)");
+      if (home && !home.disabled && !document.querySelector('.app-frame[data-window-page="agents"]')) {
+        setDrawer(false);
+        home.click();
+        return;
+      }
       if (drawerPinned) setDrawer(false);
       else {
         drawerPinned = true;
@@ -747,14 +772,46 @@ function attachFloatingChrome(style) {
     rail.prepend(drawer);
   }
 
+  function closeFilter() {
+    if (chatFilter?.ariaExpanded === "true") chatFilter.ariaExpanded = "false";
+  }
+
+  function updateFilter() {
+    const wrap = document.querySelector(".sidebar > .sidebar-search-wrap");
+    const selected = document.querySelector('.sidebar-tab[aria-selected="true"]');
+    if (!wrap || !selected) {
+      chatFilter?.remove();
+      chatFilter = null;
+      return;
+    }
+    if (chatFilter?.parentElement !== wrap) {
+      chatFilter?.remove();
+      chatFilter = document.createElement("button");
+      chatFilter.type = "button";
+      chatFilter.className = "skin-chat-filter";
+      chatFilter.ariaExpanded = "false";
+      chatFilter.addEventListener("click", () => {
+        chatFilter.ariaExpanded = String(chatFilter.ariaExpanded !== "true");
+      });
+      wrap.prepend(chatFilter);
+    }
+    const name = selected.querySelector(".sidebar-tab-name")?.textContent ?? selected.textContent;
+    if (chatFilter.textContent !== name) chatFilter.textContent = name;
+    chatFilter.toggleAttribute("data-default", selected.dataset.key === "all");
+  }
+
   function update() {
     const rail = document.querySelector(".app-window > .window-rail");
     if ((rail && drawer?.parentElement !== rail) || (!rail && drawer)) mountDrawer(rail);
     if (drawer) {
-      const name = label("工作区导航", "Workspace navigation");
+      const name = document.querySelector('.app-frame[data-window-page="agents"]')
+        ? label("工作区导航", "Workspace navigation")
+        : label("返回助手列表", "Back to agents");
       if (drawer.getAttribute("aria-label") !== name) drawer.setAttribute("aria-label", name);
     }
     updateUsage();
+    updateServerTabs();
+    updateFilter();
     const title = document.querySelector(titleSelector);
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
     if (sideIdentity?.previousElementSibling !== avatarPicker) {
@@ -774,8 +831,23 @@ function attachFloatingChrome(style) {
 
   document.addEventListener("pointerdown", event => {
     if (drawer && !drawer.parentElement?.contains(event.target)) setDrawer(false);
+    if (chatFilter?.ariaExpanded === "true" && !event.target.closest(".skin-chat-filter,.sidebar-tabs,.sidebar-filter-button")) closeFilter();
   }, listen);
+  document.addEventListener("click", event => {
+    if (chatFilter?.ariaExpanded === "true" && event.target.closest(".sidebar-tab,.sidebar-toggle-button")) closeFilter();
+  }, listen);
+  document.addEventListener("dragstart", event => {
+    // OpenBot's drag sorting assumes a vertical list. Its keyboard and menu
+    // reorder actions still operate on the same native server list.
+    if (event.target instanceof Element && event.target.closest(".app-frame > .server-rail .server-rail-server-item")) {
+      event.preventDefault();
+    }
+  }, { ...listen, capture: true });
   document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && chatFilter?.ariaExpanded === "true") {
+      closeFilter();
+      chatFilter.focus();
+    }
     if (event.key !== "Escape" || drawer?.getAttribute("aria-expanded") !== "true") return;
     if (drawer.parentElement?.contains(document.activeElement)) drawer.focus();
     setDrawer(false);
@@ -785,11 +857,17 @@ function attachFloatingChrome(style) {
     events.abort();
     clearTimeout(contextTimer);
     contextAnchor?.removeAttribute("data-skin-context-anchor");
+    chatFilter?.remove();
     drawer?.remove();
     sideIdentity?.remove();
     document.querySelectorAll("[data-skin-usage-value]").forEach(button => {
       delete button.dataset.skinUsageName;
       delete button.dataset.skinUsageValue;
+      button.style.removeProperty("--skin-remaining");
+    });
+    document.querySelectorAll("[data-skin-server-tab-name]").forEach(button => {
+      delete button.dataset.skinServerTabName;
+      delete button.dataset.skinServerError;
     });
   };
   return update;
@@ -809,12 +887,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 2) {
+      if (style.skinMetricsVersion !== 8) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 2;
+        style.skinMetricsVersion = 8;
       }
     };
     if (document.head) mount();
