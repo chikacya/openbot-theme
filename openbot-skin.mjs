@@ -692,6 +692,96 @@ function attachFloatingChrome(style) {
     }
   }
 
+  // The list has no task IDs. Let OpenBot select the row, then use its own
+  // permission-checked tab menu. Never dispatch the destructive action.
+  let pendingDelete;
+  function requestThreadDelete(row) {
+    const title = row.querySelector(".agent-threads-menu-title")?.textContent;
+    const header = document.querySelector(".conversation-header .agent-threads-header");
+    if (!title || !header) return;
+    const menu = row.closest(".agent-threads-menu");
+    row.focus();
+    row.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "Enter", code: "Enter", bubbles: true, cancelable: true,
+    }));
+    const deadline = performance.now() + 1200;
+    function showActions() {
+      if (events.signal.aborted || !header.isConnected || performance.now() > deadline) return;
+      const active = header.querySelector('.agent-threads-tab[aria-selected="true"], .agent-threads-switcher');
+      if (menu.isConnected || !active || active.title !== title) {
+        requestAnimationFrame(showActions);
+        return;
+      }
+      const bounds = active.getBoundingClientRect();
+      pendingDelete = { active, title, deadline };
+      active.dispatchEvent(new MouseEvent("contextmenu", {
+        bubbles: true, cancelable: true, clientX: bounds.left, clientY: bounds.bottom,
+      }));
+    }
+    requestAnimationFrame(showActions);
+  }
+
+  function prepareDeleteMenu(actions) {
+    const pending = pendingDelete;
+    pendingDelete = null;
+    if (!pending || performance.now() > pending.deadline ||
+        !pending.active.isConnected || pending.active.title !== pending.title) return;
+    const remove = actions.querySelector(".ui-action-menu-danger");
+    const allowed = remove && remove.ariaDisabled !== "true";
+    actions.dataset.skinDeleteTitle = allowed ? pending.title : label("当前话题无法删除", "This topic cannot be deleted");
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "skin-thread-cancel";
+    cancel.textContent = label("取消", "Cancel");
+    cancel.onclick = () => actions.dispatchEvent(new KeyboardEvent("keydown", {
+      key: "Escape", code: "Escape", bubbles: true, cancelable: true,
+    }));
+    actions.append(cancel);
+  }
+
+  function addThreadButtons(menu) {
+    for (const row of menu.querySelectorAll(".agent-threads-menu-item")) {
+      if (row.querySelector(".skin-thread-delete")) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "skin-thread-delete";
+      button.title = label("删除话题", "Delete topic");
+      button.setAttribute("aria-label", button.title);
+      button.textContent = "×";
+      // The native menu selects on pointer-up, before a normal click.
+      for (const type of ["pointerdown", "pointerup", "mousedown", "keydown"]) {
+        button.addEventListener(type, event => event.stopPropagation());
+      }
+      button.onclick = event => {
+        event.stopPropagation();
+        requestThreadDelete(row);
+      };
+      row.append(button);
+    }
+  }
+
+  // Watch only the portal hosts, never streamed messages.
+  const portals = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches("[data-popper-positioner]")) {
+          const menu = node.querySelector(".agent-threads-menu");
+          if (menu) addThreadButtons(menu);
+          if (pendingDelete) {
+            const actions = node.querySelector(".agent-threads-tab-menu");
+            if (actions) prepareDeleteMenu(actions);
+          }
+        }
+      }
+    }
+  });
+  function watchMenus() {
+    portals.observe(document.body, { childList: true });
+    document.querySelectorAll(".agent-threads-menu").forEach(addThreadButtons);
+  }
+  if (document.body) watchMenus();
+  else document.addEventListener("DOMContentLoaded", watchMenus, { ...listen, once: true });
+
   function contextSurface(target) {
     return target instanceof Element && target.closest(".context-meter-trigger, .context-meter-popover");
   }
@@ -855,6 +945,9 @@ function attachFloatingChrome(style) {
   hoverContext();
   style.cleanupFloatingChrome = () => {
     events.abort();
+    portals.disconnect();
+    document.querySelectorAll(".skin-thread-delete,.skin-thread-cancel").forEach(button => button.remove());
+    document.querySelectorAll("[data-skin-delete-title]").forEach(menu => delete menu.dataset.skinDeleteTitle);
     clearTimeout(contextTimer);
     contextAnchor?.removeAttribute("data-skin-context-anchor");
     chatFilter?.remove();
@@ -887,12 +980,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 8) {
+      if (style.skinMetricsVersion !== 10) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 8;
+        style.skinMetricsVersion = 10;
       }
     };
     if (document.head) mount();
