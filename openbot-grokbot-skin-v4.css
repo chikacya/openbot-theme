@@ -255,9 +255,13 @@
   ):has(.window-rail-end > .window-rail-group > .window-rail-usage) {
     height: 88px;
     padding-inline-end: 8px;
-
-    & .window-rail-server-slot { padding-inline-end: 40px; }
-    & .window-rail-end > .window-rail-group:has(> .window-rail-usage) {
+    --skin-usage-row: visible;
+  }
+  /* Evaluate the footer state once. Keep chat mutations from invalidating
+     every button through a shared ancestor :has() selector. */
+  @container style(--skin-usage-row: visible) {
+    :scope .window-rail-server-slot { padding-inline-end: 40px; }
+    :scope .window-rail-end > .window-rail-group:has(> .window-rail-usage) {
       display: flex;
       order: -1;
       flex: none;
@@ -271,8 +275,11 @@
       overflow: auto hidden;
       scrollbar-width: none;
     }
-    & .window-rail-end > .window-rail-group > :not(.window-rail-usage) { display: none; }
-    & .window-rail-group .window-rail-usage {
+    /* A bare :not() here invalidates the transcript on unrelated DOM updates. */
+    :scope .window-rail-end > .window-rail-group > :where(.ui-motion-tooltip-trigger, .credits-rail-chip, .window-rail-button):not(.window-rail-usage) {
+      display: none;
+    }
+    :scope .window-rail-group .window-rail-usage {
       display: inline-flex;
       flex: 1 0 auto;
       width: auto;
@@ -288,15 +295,15 @@
       --skin-usage-ink: var(--openbot-text-secondary);
       border-radius: 7px;
     }
-    & .window-rail-group .window-rail-usage[data-usage-tone="warning"] { --skin-usage-ink: #dc9234; }
-    & .window-rail-group .window-rail-usage[data-usage-tone="critical"] { --skin-usage-ink: #eb6464; }
-    & .window-rail-group .window-rail-usage:is(:hover,:focus-visible,[aria-expanded="true"]) {
+    :scope .window-rail-group .window-rail-usage[data-usage-tone="warning"] { --skin-usage-ink: #dc9234; }
+    :scope .window-rail-group .window-rail-usage[data-usage-tone="critical"] { --skin-usage-ink: #eb6464; }
+    :scope .window-rail-group .window-rail-usage:is(:hover,:focus-visible,[aria-expanded="true"]) {
       background-color: var(--openbot-bg-control-hover);
     }
-    & .window-rail-group .window-rail-usage::before { order: 1; }
-    & .window-rail-group .window-rail-usage::after,
-    & .window-rail-group .window-rail-usage[data-skin-usage-value]::before,
-    & .window-rail-group .window-rail-usage-count { font-size: 11px; }
+    :scope .window-rail-group .window-rail-usage::before { order: 1; }
+    :scope .window-rail-group .window-rail-usage::after,
+    :scope .window-rail-group .window-rail-usage[data-skin-usage-value]::before,
+    :scope .window-rail-group .window-rail-usage-count { font-size: 11px; }
   }
   .window-rail-group .credits-rail-chip > .credits-rail-tile { display: none; }
   .window-rail-group .credits-rail-chip > .credits-rail-count {

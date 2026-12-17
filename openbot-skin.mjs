@@ -581,7 +581,8 @@ function attachConversationMetrics(style, updateChrome) {
     for (const record of records) {
       const target = record.target;
       if (record.type === "childList") {
-        if (target.matches?.(shell)) requestUpdate();
+        // A queued frame already reads the latest shell. Still handle stream starts below.
+        if (!frame && target.matches?.(shell)) requestUpdate();
         if (target.matches?.(".conversation-live, .virtual-chat-list, .virtual-chat-row, .message-entry-agent")) {
           for (const node of record.addedNodes) {
             if (!(node instanceof Element) || !node.matches("[data-streaming]") && !node.querySelector("[data-streaming]")) continue;
@@ -590,12 +591,12 @@ function attachConversationMetrics(style, updateChrome) {
             break;
           }
         }
-      } else if (record.type === "characterData" && target.parentElement?.matches(".conversation-agent-name")) {
+      } else if (!frame && record.type === "characterData" && target.parentElement?.matches(".conversation-agent-name")) {
         requestUpdate();
       } else if (record.attributeName === "data-streaming") {
         const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
         if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
-      } else if (record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
+      } else if (!frame && record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
           ".sidebar-tab, .sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, .server-rail-button, html")) {
         requestUpdate();
       }
@@ -825,7 +826,7 @@ function attachFloatingChrome(style) {
   }
 
   function setDrawer(open) {
-    drawer?.setAttribute("aria-expanded", String(open));
+    if (drawer && drawer.ariaExpanded !== String(open)) drawer.ariaExpanded = String(open);
     if (!open) drawerPinned = false;
   }
 
@@ -980,12 +981,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 10) {
+      if (style.skinMetricsVersion !== 11) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 10;
+        style.skinMetricsVersion = 11;
       }
     };
     if (document.head) mount();
