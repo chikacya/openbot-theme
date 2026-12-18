@@ -1654,7 +1654,7 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   color: var(--openbot-text-muted);
 }
 
-/* shared marks, compact navigation and message gutters. */
+/* compact navigation and message typography. */
 .sidebar:not(.sidebar-compact) .agent-row:not(.sidebar-pinned-row) {
   height: 54px;
   min-height: 54px;
@@ -1679,25 +1679,6 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 .sidebar .agent-row-preview { font-size: 12px; line-height: 18px; }
 .sidebar .agent-row-active { background-color: var(--skin-selection); }
 .sidebar .sidebar-chat-group.sidebar-section { padding-inline: 0; }
-.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] {
-  background: var(--skin-body) center / contain no-repeat;
-  border-radius: 0;
-}
-.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] .bloub-avatar-svg > g > g > image { opacity: 0; }
-.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] .bloub-avatar-svg > g > g > g { filter: brightness(0); }
-.conversation-scroll[data-skin-face] .message-entry-agent {
-  padding-inline-start: 60px;
-}
-.conversation-scroll[data-skin-face] .message-entry-agent::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 22px;
-  inset-block-start: 3px;
-  width: 27px;
-  height: 27px;
-  background: var(--skin-face) center / contain no-repeat;
-  pointer-events: none;
-}
 .conversation-scroll .message-markdown :is(pre,table) {
   border: 1px solid var(--openbot-border-grouped);
   border-radius: 12px;
