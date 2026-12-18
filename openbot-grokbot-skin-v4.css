@@ -1,58 +1,62 @@
-/* OpenBot v5 desktop theme. Keep the runtime filename for existing installs. */
+/* OpenBot v6 desktop theme. Keep the runtime filename for existing installs. */
 
 /* ---------- 1. 调色板：近单色，只覆盖 --openbot-* 变量 ---------- */
 .win,
 :root {
-  --openbot-bg-frame: #121315;
-  --openbot-bg-canvas: #121315;
-  --openbot-bg-sidebar: #121315;
-  --openbot-bg-surface: #17181a;
-  --openbot-bg-surface-raised: #202023;   /* 气泡 */
-  --openbot-bg-control: #1b1c1f;          /* 输入框、按钮 */
-  --openbot-bg-control-hover: #232427;
-  --openbot-bg-control-active: #2c2d31;
-  --openbot-bg-sheet: #121315;            /* 右侧面板与画布同色 */
-  --openbot-border-strong: rgba(255, 255, 255, 0.05);
+  --openbot-bg-frame: #161616;
+  --openbot-bg-canvas: #161616;
+  --openbot-bg-sidebar: #0e0e0e;
+  --openbot-bg-surface: #1f1f1f;
+  --openbot-bg-surface-raised: #232323;   /* 气泡 */
+  --openbot-bg-control: #1f1f1f;          /* 输入框、按钮 */
+  --openbot-bg-control-hover: #2b2b2b;
+  --openbot-bg-control-active: #303030;
+  --openbot-bg-sheet: #161616;            /* 右侧面板与画布同色 */
+  --openbot-border-strong: rgb(245 245 245 / 8%);
   --openbot-border-grouped: rgba(255, 255, 255, 0.09);
-  --openbot-text-primary: #ececef;
-  --openbot-text-secondary: #8f9095;
-  --openbot-text-dim: #9b9da5;
-  --openbot-accent: #3b82f6;
+  --openbot-text-primary: #f5f5f5;
+  --openbot-text-secondary: #adadad;
+  --openbot-text-dim: #929292;
+  --openbot-accent: #1e86fc;
   --openbot-accent-text: #6ba5ff;
   --openbot-accent-soft: rgba(59, 130, 246, 0.16);
   --openbot-radius-grouped: 16px;
-  --skin-control-surface: #202023;
-  --skin-sidebar-surface: #121315;
-  --skin-menu-surface: #202023;
+  --skin-control-surface: #1f1f1f;
+  --skin-sidebar-surface: #0e0e0e;
+  --skin-menu-surface: #232323;
   --skin-ring: rgb(147 150 162 / 17%);
   --skin-shadow: 0 3px 10px rgb(0 0 0 / 18%);
-  --skin-user-bubble: #292a2f;
-  --skin-user-text: #f4f4f6;
+  --skin-pin: #1b1b1b;
+  --skin-selection: #262626;
+  --skin-user-bubble: #f5f5f5;
+  --skin-user-text: #161616;
 }
 :root[data-openbot-color-scheme="light"] {
-  --openbot-bg-frame: #f8f8fa;
-  --openbot-bg-canvas: #fdfdfe;
-  --openbot-bg-sidebar: #f8f8fa;
+  --openbot-bg-frame: #f5f5f5;
+  --openbot-bg-canvas: #ffffff;
+  --openbot-bg-sidebar: #f5f5f5;
   --openbot-bg-surface: #f4f4f5;
-  --openbot-bg-surface-raised: #efeff1;
-  --openbot-bg-control: #f2f2f4;
+  --openbot-bg-surface-raised: #f1f1f1;
+  --openbot-bg-control: #f5f5f5;
   --openbot-bg-control-hover: #ebebee;
   --openbot-bg-control-active: #e4e4e8;
-  --openbot-bg-sheet: #f8f8fa;
+  --openbot-bg-sheet: #f5f5f5;
   --openbot-border-strong: rgba(0, 0, 0, 0.05);
   --openbot-border-grouped: rgba(0, 0, 0, 0.08);
-  --openbot-text-primary: #16171a;
+  --openbot-text-primary: #1c1c1c;
   --openbot-text-secondary: #6a6b70;
   --openbot-text-dim: #696d77;
-  --openbot-accent: #2f6fe4;
-  --openbot-accent-text: #2f6fe4;
+  --openbot-accent: #1680f3;
+  --openbot-accent-text: #1680f3;
   --openbot-accent-soft: rgba(47, 111, 228, 0.12);
   --skin-control-surface: #fff;
-  --skin-sidebar-surface: #f8f8fa;
+  --skin-sidebar-surface: #f5f5f5;
   --skin-menu-surface: #fff;
   --skin-ring: rgba(22, 24, 29, 0.12);
   --skin-shadow: 0 3px 10px rgb(24 27 35 / 9%);
-  --skin-user-bubble: #151518;
+  --skin-pin: #eaeaea;
+  --skin-selection: #e1e1e1;
+  --skin-user-bubble: #1c1c1c;
   --skin-user-text: #fff;
 }
 
@@ -529,7 +533,7 @@
 
 /* ---------- 3. 侧栏：与画布同色、无竖分割线，只调节奏 ---------- */
 .sidebar {
-  --skin-sidebar-tool-size: 38px;
+  --skin-sidebar-tool-size: 36px;
   --skin-sidebar-tools-end: 2px;
   background: var(--openbot-bg-sidebar);
   border-inline-end: 0;
@@ -558,12 +562,32 @@
 .sidebar .sidebar-section-chevron { opacity: 0.35; }
 .sidebar:not(.sidebar-compact) .agent-row.sidebar-pinned-row {
   height: auto;
-  min-height: 96px;
-  padding: 3px 6px 2px;
-  row-gap: 5px;
+  width: 100%;
+  min-height: 104px;
+  padding: 9px 6px 7px;
+  row-gap: 6px;
+  border-radius: 16px;
+  background: var(--skin-pin);
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-list {
+  width: 100%;
+  gap: 6px;
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-item {
+  flex: 0 0 calc(50% - 3px);
+  width: calc(50% - 3px);
+  min-width: 0;
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-name {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 550;
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-row:is(:hover,.agent-row-active) {
+  background: var(--skin-selection);
 }
 .sidebar:not(.sidebar-compact) .sidebar-pinned-copy {
-  min-height: 30px;
+  min-height: 20px;
 }
 /* Keep the compact avatar column at its native width. */
 .app-frame .sidebar.sidebar-compact { padding-inline: 0; }
@@ -691,7 +715,7 @@
 }
 .agent-row:hover { background: var(--openbot-bg-control); }
 .agent-row-active,
-.agent-row[aria-current="true"] { background: var(--openbot-bg-control); }
+.agent-row[aria-current="true"] { background: var(--skin-selection); }
 .agent-row-name { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
 .agent-row-copy [class*="subtitle"],
 .agent-row-copy [class*="preview"],
@@ -784,11 +808,11 @@
   max-width: min(620px, 100%);
 }
 .conversation-panel .message-entry-agent .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) > .ui-bubble-content {
-  padding: 10px 14px;
+  padding: 8px 14px;
   border: 0;
   border-radius: 16px;
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 24px;
   box-shadow: none;
 }
 /* OpenBot owns the fill and text contrast when it supplies a bubble color. */
@@ -1189,14 +1213,14 @@
   .window-rail, .window-rail-button, .agent-row, .chat-scroll-rail { transition: none; }
 }
 
-/* ---------- v5. Floating search, conversation, and inspector ---------- */
+/* ---------- Floating search, conversation, and inspector ---------- */
 /* Use the native sidebar tools on their own row, below the window controls. */
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap {
   flex: none;
   justify-content: flex-end;
-  gap: 7px;
-  height: 50px;
-  padding-block: 4px 7px;
+  gap: 4px;
+  height: 46px;
+  padding-block: 4px 6px;
   padding-inline: var(--skin-sidebar-tools-end);
   background: transparent;
 }
@@ -1261,13 +1285,13 @@
 .conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button {
   max-width: 100%;
   min-width: 0;
-  height: 40px;
+  height: 38px;
   gap: 8px;
-  padding-inline: 12px;
+  padding-inline: 9px 13px;
   border: 1px solid var(--skin-ring);
   border-radius: 999px;
   /* The native tab shape clears this fill when the main conversation is selected. */
-  background-color: var(--skin-control-surface) !important;
+  background-color: var(--openbot-bg-canvas) !important;
   color: var(--openbot-text-primary);
   box-shadow: none;
 }
@@ -1628,4 +1652,148 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 }
 :root[data-openbot-window-glass] .conversation-scroll :is(.agent-step, .agent-steps-panel .agent-activity-label, .chat-action-marker-routine-run .chat-action-target-name) {
   color: var(--openbot-text-muted);
+}
+
+/* shared marks, compact navigation and message gutters. */
+.sidebar:not(.sidebar-compact) .agent-row:not(.sidebar-pinned-row) {
+  height: 54px;
+  min-height: 54px;
+  padding: 6px 8px;
+  gap: 10px;
+  border-radius: 12px;
+}
+.sidebar:not(.sidebar-compact) .agent-row:not(.sidebar-pinned-row) :is(.agent-row-avatar,.agent-avatar) {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-avatar,
+.sidebar:not(.sidebar-compact) .sidebar-pinned-avatar .agent-avatar {
+  width: 64px;
+  height: 64px;
+  flex-basis: 64px;
+}
+.sidebar .agent-row-time { font-size: 11px; color: var(--openbot-text-dim); }
+.sidebar .agent-row-heading { align-items: baseline; }
+.sidebar .agent-row-name { font-weight: 550; font-size: 14px; }
+.sidebar .agent-row-preview { font-size: 12px; line-height: 18px; }
+.sidebar .agent-row-active { background-color: var(--skin-selection); }
+.sidebar .sidebar-chat-group.sidebar-section { padding-inline: 0; }
+.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] {
+  background: var(--skin-body) center / contain no-repeat;
+  border-radius: 0;
+}
+.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] .bloub-avatar-svg > g > g > image { opacity: 0; }
+.agent-avatar-bloub[data-avatar="generated"][data-skin-mark] .bloub-avatar-svg > g > g > g { filter: brightness(0); }
+.conversation-scroll[data-skin-face] .message-entry-agent {
+  padding-inline-start: 60px;
+}
+.conversation-scroll[data-skin-face] .message-entry-agent::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 22px;
+  inset-block-start: 3px;
+  width: 27px;
+  height: 27px;
+  background: var(--skin-face) center / contain no-repeat;
+  pointer-events: none;
+}
+.conversation-scroll .message-markdown :is(pre,table) {
+  border: 1px solid var(--openbot-border-grouped);
+  border-radius: 12px;
+  background-color: var(--openbot-bg-control);
+}
+.conversation-scroll .message-markdown table { border-collapse: separate; border-spacing: 0; }
+.conversation-scroll .message-markdown th { background: var(--openbot-bg-control-hover); }
+.conversation-scroll .message-markdown th:first-child { border-start-start-radius: 11px; }
+.conversation-scroll .message-markdown th:last-child { border-start-end-radius: 11px; }
+.conversation-scroll .message-markdown tbody tr + tr td { border-block-start: 1px solid var(--openbot-border-strong); }
+.conversation-scroll .message-markdown :is(td,th) { padding: 8px 12px; }
+.conversation-scroll .message-markdown pre { padding: 12px 14px; }
+.window-rail { box-shadow: inset 0 1px var(--openbot-border-strong); }
+.conversation-panel .settings-panel .settings-link-group { border-radius: 13px; }
+.conversation-panel .settings-panel .agent-settings-page {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-content: start;
+  gap: 14px 10px;
+}
+.conversation-panel .settings-panel .agent-settings-page > * { grid-column: 1 / -1; }
+.conversation-panel > .settings-panel .agent-settings-page > .agent-settings-avatar-picker {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  width: 48px;
+  height: 48px;
+}
+.conversation-panel > .settings-panel .agent-settings-avatar {
+  width: 42px;
+  height: 42px;
+  box-shadow: none;
+}
+.conversation-panel .settings-panel .agent-settings-page > .skin-inspector-name {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+:root[data-openbot-window-glass] .app-window .app-frame > .sidebar,
+:root[data-openbot-window-glass] .app-window > .window-rail {
+  background: color-mix(in srgb, var(--openbot-bg-sidebar) 48%, transparent);
+}
+
+/* Put the three navigation commands in one row without moving native nodes. */
+@media (min-width: 721px) {
+  .app-frame[data-window-page-kind="agents"] > .sidebar:not(.sidebar-compact) .sidebar-topbar .sidebar-toggle-button {
+    position: absolute;
+    inset-block-start: calc(100% + 4px);
+    inset-inline-end: calc(var(--skin-sidebar-tools-end) + 2 * (var(--skin-sidebar-tool-size) + 4px));
+    width: var(--skin-sidebar-tool-size);
+    height: var(--skin-sidebar-tool-size);
+    border: 1px solid var(--skin-ring);
+    border-radius: 50% !important;
+    color: var(--openbot-text-primary);
+    background-color: var(--skin-control-surface);
+    z-index: 5;
+  }
+  .app-frame[data-window-page-kind="agents"] > .sidebar:not(.sidebar-compact) .sidebar-topbar .sidebar-toggle-button:hover {
+    background-color: var(--openbot-bg-control-hover);
+  }
+  .sidebar:not(.sidebar-compact) .skin-chat-filter { max-width: calc(100% - 122px); }
+}
+.skin-section-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--openbot-bg-control);
+  border-radius: 12px;
+  padding: 3px;
+}
+.skin-section-nav button {
+  flex: 1 0 auto;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--openbot-text-secondary);
+  border-radius: 9px;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.skin-section-nav button:is(:hover,:focus-visible) {
+  color: var(--openbot-text-primary);
+  background: var(--openbot-bg-control-active);
 }

@@ -572,10 +572,10 @@ function attachConversationMetrics(style, updateChrome) {
   const shell = "#root, .app-window, .app-frame, .app-frame-panes, .server-connection-workspace, .server-connection-content, " +
     ".window-rail, .window-rail-group, .window-rail-server-slot, .server-rail-remote-list, " +
     ".server-rail-server-item, .server-rail-tooltip-trigger, " +
-    ".sidebar, .sidebar-topbar, .sidebar-tabs-list, .sidebar-tabs-root, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, " +
+    ".sidebar, .sidebar-topbar, .sidebar-tabs-list, .sidebar-tabs-root, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, .sidebar-section-body, .agent-row-avatar, " +
     ".conversation-panel, .conversation-header, .conversation-heading-group, .conversation-agent-name, " +
     ".agent-threads-tabs, .side-panel-tabs, .side-thread-panel, .composer-wrap, .composer, " +
-    ".composer-toolbar, .composer-primary-actions, .settings-panel, .agent-settings-avatar-picker";
+    ".composer-toolbar, .composer-primary-actions, .settings-panel, .settings-panel-content, .agent-settings-page, .agent-settings-avatar-picker";
   const observer = new MutationObserver(records => {
     if (document.hidden) return;
     for (const record of records) {
@@ -646,13 +646,70 @@ function attachFloatingChrome(style) {
   const listen = { signal: events.signal };
   const titleSelector = ".conversation-panel > .conversation-header .conversation-title";
   const label = (chinese, english) => document.documentElement.lang.startsWith("zh") ? chinese : english;
-  let drawer, sideIdentity, chatFilter;
+  let drawer, sideIdentity, sectionNav, chatFilter;
   let drawerPinned = false;
   const drawerRails = new WeakSet();
   let contextHover, contextTimer, contextAnchor;
   const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini", opencode: "OpenCode" };
   const usageLabels = new WeakMap();
   let usageLocale, percentage;
+
+  // Keep OpenBot's live eyes, activity rings and custom images. Only replace
+  // the generated fur layer. Message gutters reuse one image per conversation.
+  const silhouettes = [
+    "M32 1C44 1 44 16 49 18C70 23 65 41 49 45C44 46 43 63 32 63S20 47 15 45C-4 39-4 25 15 19C20 17 20 1 32 1Z",
+    "M3 35C2 15 13 4 30 4C50 3 62 16 61 35C60 51 47 61 31 60C14 60 4 51 3 35Z",
+    "M5 29C2 16 13 6 25 8C34-2 50 5 51 17C67 22 66 43 54 49C51 62 33 64 25 56C6 62-5 44 5 29Z",
+    "M25 5Q32-2 39 5L59 25Q66 32 59 39L39 59Q32 66 25 59L5 39Q-2 32 5 25Z",
+    "M32 9C49-6 70 14 56 32C70 50 49 70 32 55C15 70-6 50 8 32C-6 14 15-6 32 9Z",
+    "M23 6Q30 1 37 6L55 17Q61 21 59 30L54 51Q53 59 44 60L21 60Q13 59 10 52L4 30Q2 22 9 17Z",
+    "M31 1Q37 0 40 13Q57 2 56 18L53 25Q74 32 53 39Q62 61 41 52Q32 74 23 52Q1 62 11 39Q-11 32 11 25Q1 4 23 13Q25 1 31 1Z",
+  ];
+  const marks = [
+    [0, "#2389fc"], [1, "#ffae28"], [2, "#9860ff"], [0, "#2690ff"], [1, "#15c379"],
+    [5, "#25bda7"], [6, "#fc6655"], [3, "#ff781e"], [2, "#f3ab23"], [6, "#ed3e92"],
+    [3, "#a86bff"], [1, "#19c87d"], [4, "#23bbda"], [4, "#9860ff"],
+  ];
+  // Match only the face pseudo-elements. An inherited image on the scroll
+  // container would force its entire transcript to update on a Bot switch.
+  const artwork = document.createElement("style");
+  artwork.textContent = marks.map(([shape, color], i) => {
+    const image = eyes => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="' + color +
+        '" d="' + silhouettes[shape] + '"/>' + (eyes ? '<path stroke="#111" stroke-width="6" stroke-linecap="round" d="M25 27v9m14-9v9"/>' : '') + '</svg>';
+      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    };
+    return `.agent-avatar-bloub[data-skin-mark="${i}"] { --skin-body: ${image(false)}; }
+      .conversation-scroll[data-skin-face="${i}"] .message-entry-agent::before { --skin-face: ${image(true)}; }`;
+  }).join("\n");
+  style.after(artwork);
+  function paint(element, attr, mark) {
+    if (!element || element.dataset[attr] === mark) return;
+    if (mark === undefined) delete element.dataset[attr];
+    else element.dataset[attr] = mark;
+  }
+  const generated = ".agent-avatar-bloub[data-avatar=generated]";
+  function markFor(row) {
+    const key = row?.closest("[data-chat-id]")?.dataset.chatId ??
+      row?.closest("[data-pinned-key]")?.dataset.pinnedKey?.replace(/^agent:/, "");
+    if (!key) return;
+    let hash = 2166136261;
+    for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
+    return String((hash >>> 0) % marks.length);
+  }
+  function syncMarks(title, picker) {
+    const sidebar = document.querySelector(".app-frame > .sidebar");
+    // OpenBot keys rows by chat. Only new avatars need a lookup on list updates.
+    for (const avatar of sidebar?.querySelectorAll(generated + ":not([data-skin-mark])") ?? []) {
+      paint(avatar, "skinMark", markFor(avatar.closest(".agent-row")));
+    }
+    const selected = sidebar?.querySelector(".agent-row-active " + generated)?.dataset.skinMark;
+    const head = title?.querySelector(generated);
+    paint(head, "skinMark", selected);
+    paint(picker?.querySelector(generated), "skinMark", selected);
+    const scroll = title?.closest(".conversation-panel")?.querySelector(":scope > .conversation-scroll");
+    paint(scroll, "skinFace", head ? selected : undefined);
+  }
 
   function updateUsage() {
     if (!drawer) return;
@@ -891,6 +948,43 @@ function attachFloatingChrome(style) {
     chatFilter.toggleAttribute("data-default", selected.dataset.key === "all");
   }
 
+  // Derive shortcuts from the actual localized settings sections. No scroll
+  // listeners or document-wide searches while the inspector is closed.
+  function syncSections() {
+    const page = sideIdentity?.parentElement;
+    if (!page) {
+      sectionNav?.remove();
+      sectionNav = null;
+      return;
+    }
+    const headings = page.querySelectorAll(":scope > .settings-link-section > .settings-link-section-title");
+    const names = [label("概览", "Overview"), ...Array.from(headings, h => h.textContent.trim())];
+    const signature = JSON.stringify(names);
+    if (sectionNav?.parentElement === page && sectionNav.dataset.sections === signature) return;
+    sectionNav?.remove();
+    sectionNav = null;
+    if (!headings.length) return;
+    const nav = document.createElement("nav");
+    nav.className = "skin-section-nav";
+    nav.dataset.sections = signature;
+    nav.setAttribute("aria-label", label("助手设置分区", "Agent settings sections"));
+    names.forEach((name, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.addEventListener("click", () => {
+        const panel = page.closest(".settings-panel-content");
+        const heading = page.querySelectorAll(":scope > .settings-link-section > .settings-link-section-title")[index - 1];
+        if (!panel) return;
+        panel.scrollTop = heading ? panel.scrollTop + heading.getBoundingClientRect().top -
+          panel.getBoundingClientRect().top - nav.offsetHeight - 12 : 0;
+      });
+      nav.append(button);
+    });
+    sideIdentity.after(nav);
+    sectionNav = nav;
+  }
+
   function update() {
     const rail = document.querySelector(".app-window > .window-rail");
     if ((rail && drawer?.parentElement !== rail) || (!rail && drawer)) mountDrawer(rail);
@@ -905,7 +999,8 @@ function attachFloatingChrome(style) {
     updateFilter();
     const title = document.querySelector(titleSelector);
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
-    if (sideIdentity?.previousElementSibling !== avatarPicker) {
+    syncMarks(title, avatarPicker);
+    if ((avatarPicker && title && sideIdentity?.previousElementSibling !== avatarPicker) || (sideIdentity && (!avatarPicker || !title))) {
       sideIdentity?.remove();
       sideIdentity = null;
       if (avatarPicker && title) {
@@ -914,6 +1009,7 @@ function attachFloatingChrome(style) {
         avatarPicker.after(sideIdentity);
       }
     }
+    syncSections();
     if (sideIdentity) {
       const name = title?.querySelector(".conversation-agent-name")?.textContent?.trim() ?? "";
       if (sideIdentity.textContent !== name) sideIdentity.textContent = name;
@@ -954,6 +1050,10 @@ function attachFloatingChrome(style) {
     chatFilter?.remove();
     drawer?.remove();
     sideIdentity?.remove();
+    sectionNav?.remove();
+    artwork.remove();
+    document.querySelectorAll("[data-skin-mark]").forEach(el => delete el.dataset.skinMark);
+    document.querySelectorAll("[data-skin-face]").forEach(el => delete el.dataset.skinFace);
     document.querySelectorAll("[data-skin-usage-value]").forEach(button => {
       delete button.dataset.skinUsageName;
       delete button.dataset.skinUsageValue;
@@ -981,12 +1081,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 11) {
+      if (style.skinMetricsVersion !== 16) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 11;
+        style.skinMetricsVersion = 16;
       }
     };
     if (document.head) mount();
