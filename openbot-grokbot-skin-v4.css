@@ -23,6 +23,7 @@
   --openbot-radius-grouped: 16px;
   --skin-control-surface: #1f1f1f;
   --skin-sidebar-surface: #0e0e0e;
+  --skin-overlay-surface: #161616;
   --skin-menu-surface: #232323;
   --skin-ring: rgb(147 150 162 / 17%);
   --skin-shadow: 0 3px 10px rgb(0 0 0 / 18%);
@@ -51,6 +52,7 @@
   --openbot-accent-soft: rgba(47, 111, 228, 0.12);
   --skin-control-surface: #fff;
   --skin-sidebar-surface: #f5f5f5;
+  --skin-overlay-surface: #fff;
   --skin-menu-surface: #fff;
   --skin-ring: rgba(22, 24, 29, 0.12);
   --skin-shadow: 0 3px 10px rgb(24 27 35 / 9%);
@@ -291,9 +293,11 @@
       height: 36px;
       justify-content: space-between;
       gap: 5px;
-      padding: 0 7px 8px;
+      padding: 0 6px 7px;
+      background-color: transparent;
+      font-variant-numeric: tabular-nums;
       background-image: linear-gradient(to right, var(--skin-usage-ink) var(--skin-remaining, 0%), var(--skin-ring) 0);
-      background-size: calc(100% - 14px) 3px;
+      background-size: calc(100% - 12px) 2px;
       background-position: center bottom 6px;
       background-repeat: no-repeat;
       --skin-usage-ink: var(--openbot-text-secondary);
@@ -563,9 +567,9 @@
 .sidebar:not(.sidebar-compact) .agent-row.sidebar-pinned-row {
   height: auto;
   width: 100%;
-  min-height: 104px;
-  padding: 9px 6px 7px;
-  row-gap: 6px;
+  min-height: 96px;
+  padding: 6px 6px 5px;
+  row-gap: 3px;
   border-radius: 16px;
   background: var(--skin-pin);
 }
@@ -574,9 +578,13 @@
   gap: 6px;
 }
 .sidebar:not(.sidebar-compact) .sidebar-pinned-item {
-  flex: 0 0 calc(50% - 3px);
-  width: calc(50% - 3px);
-  min-width: 0;
+  /* Grow a pair evenly, fit three where captions retain enough room. */
+  flex: 1 1 calc(33.333% - 4px);
+  max-width: calc(50% - 3px);
+  min-width: min(84px, 50% - 3px);
+}
+.sidebar:not(.sidebar-compact) .sidebar-pinned-item:only-child {
+  max-width: min(100%, 132px);
 }
 .sidebar:not(.sidebar-compact) .sidebar-pinned-name {
   font-size: 12px;
@@ -1021,6 +1029,7 @@
 }
 .conversation-panel:has(> .conversation-header .provider-model-picker) > .composer-wrap {
   padding-block-end: 37px;
+  container: skin-composer / inline-size;
 }
 @media (max-width: 720px) {
   .app-frame.app-frame-sidebar-closed .conversation-panel > .composer-wrap {
@@ -1070,10 +1079,10 @@
   transition-property: --side-panel-reveal;
 }
 .app-frame-sidebar-closed .conversation-panel { --skin-model-picker-start: 54px; }
-.conversation-panel[data-settings-panel]:not(.browser-panel-active) {
+.conversation-panel[data-settings-panel]:not(.browser-panel-active,.side-panel-overlay) {
   --skin-model-picker-panel-inset: var(--settings-panel-width, 360px);
 }
-.conversation-panel.browser-panel-active {
+.conversation-panel.browser-panel-active:not(.side-panel-overlay) {
   --skin-model-picker-panel-inset: var(--browser-panel-width, 380px);
 }
 .conversation-panel:has(> .composer-wrap > .composer) > .conversation-header .provider-model-picker {
@@ -1114,6 +1123,21 @@
   background: var(--openbot-bg-control);
 }
 .composer-notice { border: 0; border-radius: 10px; background: var(--openbot-bg-surface); font-size: 11.5px; }
+
+/* A shared footer only when the editor has room for the 240px picker,
+   native context trigger and throughput. Narrow & side threads keep two rows. */
+@container skin-composer (min-width: 620px) {
+  .conversation-panel > .composer-wrap > .skin-metrics {
+    position: absolute;
+    inset-inline: var(--skin-composer-gutter) calc(var(--skin-composer-gutter) + 248px);
+    inset-block-end: 4px;
+    min-height: 32px;
+  }
+  .conversation-panel > .composer-wrap > .composer .context-meter-trigger {
+    inset-block: calc(100% + 5px) auto;
+    max-width: min(45%, calc(100% - 368px));
+  }
+}
 
 /* ---------- 7. 右侧面板：无边框、tab 退成细字、主体是例程栈 ---------- */
 .agent-dock-panel,
@@ -1288,7 +1312,7 @@
   height: 38px;
   gap: 8px;
   padding-inline: 9px 13px;
-  border: 1px solid var(--skin-ring);
+  border: 1px solid var(--openbot-border-strong);
   border-radius: 999px;
   /* The native tab shape clears this fill when the main conversation is selected. */
   background-color: var(--openbot-bg-canvas) !important;
@@ -1309,13 +1333,14 @@
   min-inline-size: 36px;
   height: 36px;
   padding: 0;
-  border: 1px solid var(--skin-ring);
+  border: 0;
   border-radius: 999px;
-  background: var(--skin-control-surface);
-  color: var(--openbot-text-primary);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  background: transparent;
+  color: var(--openbot-text-secondary);
+  box-shadow: none;
 }
-:root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button:is(:hover, [aria-expanded="true"]) {
+:root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--openbot-text-primary);
   background-color: var(--openbot-bg-control-hover);
 }
 :root .app-window .conversation-panel :is(.conversation-header-actions,.side-panel-toggle-slot) .header-panel-toggle.ui-button > svg {
@@ -1361,17 +1386,17 @@
 .conversation-panel > .conversation-header .conversation-heading-group > .conversation-title + .agent-threads-header {
   visibility: inherit;
   flex: 0 1 auto;
-  height: 40px;
+  height: 38px;
   min-width: 36px;
   max-inline-size: 34%;
   gap: 0;
   margin-inline-start: 0;
   padding-inline: 2px 5px;
-  border: 1px solid var(--skin-ring);
+  border: 1px solid var(--openbot-border-strong);
   border-inline-start: 0;
   border-start-end-radius: 999px;
   border-end-end-radius: 999px;
-  background: var(--skin-control-surface);
+  background: var(--openbot-bg-canvas);
   box-shadow: none;
 }
 .conversation-header .agent-threads-header .agent-threads-tabs-area {
@@ -1489,7 +1514,7 @@
 }
 /* The native header clips around the toggle. Let it and the body share
    the same backing rather than painting the clipped header separately. */
-:root .app-window .conversation-panel.browser-panel-active:not(.side-panel-maximized) > :is(.browser-panel,.settings-panel,.side-panel-header) {
+:root .app-window .conversation-panel.browser-panel-active:not(.side-panel-maximized,.side-panel-overlay) > :is(.browser-panel,.settings-panel,.side-panel-header) {
   background-color: transparent;
 }
 :root .app-window .conversation-panel.side-panel-maximized > :is(.browser-panel,.settings-panel,.side-panel-header) {
@@ -1643,11 +1668,18 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   background: var(--openbot-bg-control-hover);
 }
 
+/* An overlay covers live messages, unlike a side-by-side inspector. */
+:root .app-window .conversation-panel.side-panel-overlay > :is(
+  .side-panel-header, .side-panel-toggle-slot, .settings-panel, .browser-panel, .side-thread-panel, .side-panel-launcher
+) {
+  background: var(--skin-overlay-surface);
+}
+
 /* Keep transcript details readable over the desktop material. */
 :root[data-openbot-window-glass] .conversation-scroll :is(.agent-steps, .agent-activity-entry, .chat-action-marker-routine-run) {
-  --openbot-text-muted: color-mix(in srgb, var(--openbot-text-primary) 78%, var(--openbot-text-secondary));
+  --openbot-text-muted: color-mix(in srgb, var(--openbot-text-primary) 38%, var(--openbot-text-secondary));
 }
-:root[data-openbot-window-glass] .conversation-scroll :is(.agent-steps-panel, .agent-activity-steps, .chat-action-marker-routine-run .chat-action-history-panel) {
+:root .conversation-scroll :is(.agent-steps-panel, .agent-activity-steps, .chat-action-marker-routine-run .chat-action-history-panel) {
   background: transparent;
 }
 :root[data-openbot-window-glass] .conversation-scroll :is(.agent-step, .agent-steps-panel .agent-activity-label, .chat-action-marker-routine-run .chat-action-target-name) {
@@ -1673,12 +1705,27 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   height: 64px;
   flex-basis: 64px;
 }
-.sidebar .agent-row-time { font-size: 11px; color: var(--openbot-text-dim); }
+.sidebar .agent-row-time { font-size: 10.5px; color: var(--openbot-text-dim); font-variant-numeric: tabular-nums; }
 .sidebar .agent-row-heading { align-items: baseline; }
-.sidebar .agent-row-name { font-weight: 550; font-size: 14px; }
-.sidebar .agent-row-preview { font-size: 12px; line-height: 18px; }
+.sidebar .agent-row-name { font-weight: 600; font-size: 14px; }
+.sidebar .agent-row-copy .agent-row-preview { font-size: 12px; line-height: 17px; margin-block-start: 2px; }
 .sidebar .agent-row-active { background-color: var(--skin-selection); }
 .sidebar .sidebar-chat-group.sidebar-section { padding-inline: 0; }
+.conversation-scroll .message-entry-agent .message-markdown {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.conversation-scroll .message-markdown > :is(p, ul, ol, blockquote, pre, table) + :is(p, ul, ol, blockquote, pre, table) {
+  margin-block-start: 0.65em;
+}
+.conversation-scroll .message-markdown :is(h2,h3,h4) {
+  line-height: 1.4;
+  font-weight: 600;
+  margin-block: 1em 0.4em;
+}
+.conversation-scroll .message-markdown :is(h2,h3,h4):first-child { margin-block-start: 0; }
+.conversation-scroll .agent-steps-panel .agent-step-text { line-height: 1.5; }
+.conversation-scroll .agent-steps-panel .agent-step-icon { opacity: 0.78; }
 .conversation-scroll .message-markdown :is(pre,table) {
   border: 1px solid var(--openbot-border-grouped);
   border-radius: 12px;
@@ -1690,16 +1737,47 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 .conversation-scroll .message-markdown th:last-child { border-start-end-radius: 11px; }
 .conversation-scroll .message-markdown tbody tr + tr td { border-block-start: 1px solid var(--openbot-border-strong); }
 .conversation-scroll .message-markdown :is(td,th) { padding: 8px 12px; }
-.conversation-scroll .message-markdown pre { padding: 12px 14px; }
+.conversation-scroll .message-markdown pre { padding: 12px 14px; line-height: 1.55; overflow-x: auto; }
 .window-rail { box-shadow: inset 0 1px var(--openbot-border-strong); }
 .conversation-panel .settings-panel .settings-link-group { border-radius: 13px; }
 .conversation-panel .settings-panel .agent-settings-page {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   align-content: start;
-  gap: 14px 10px;
+  gap: 10px 10px;
 }
-.conversation-panel .settings-panel .agent-settings-page > * { grid-column: 1 / -1; }
+.conversation-panel .settings-panel .agent-settings-page > * { grid-column: 1 / -1; min-width: 0; }
+.agent-settings-page > .settings-field > span:first-child,
+.agent-settings-page .settings-link-section-title {
+  color: var(--openbot-text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  margin: 4px 8px 5px;
+}
+.agent-settings-page > .settings-field :is(input,textarea) {
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--openbot-bg-control);
+  box-shadow: none;
+}
+.agent-settings-page > .settings-field :is(input,textarea):hover { border-color: var(--skin-ring); }
+.agent-settings-page > .settings-field :is(input,textarea):focus {
+  border-color: var(--openbot-accent);
+  background: var(--openbot-bg-canvas);
+}
+.agent-settings-page .settings-link-group {
+  background: var(--openbot-bg-control);
+  border-color: var(--openbot-border-strong);
+}
+.agent-settings-page .settings-link-section { margin-block-start: 4px; }
+.agent-settings-page .settings-link { min-height: 42px; }
+.agent-settings-page .skin-section-nav {
+  margin-block-end: 3px;
+  box-shadow: inset 0 0 0 1px var(--openbot-border-strong);
+}
 .conversation-panel > .settings-panel .agent-settings-page > .agent-settings-avatar-picker {
   grid-column: 1;
   grid-row: 1;
@@ -1758,7 +1836,7 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  background: var(--openbot-bg-control);
+  background: var(--skin-control-surface);
   border-radius: 12px;
   padding: 3px;
 }
