@@ -195,7 +195,7 @@ def pinned_rows():
 
 
 def rail_html(attr):
-    return f'''<nav class="window-rail" {attr}>
+    return f'''<nav class="window-rail" data-skin-rail="full" data-skin-usage {attr}>
   <button type="button" class="skin-rail-toggle" aria-label="Workspace navigation" aria-expanded="{str(attr == 'data-demo="open"').lower()}"></button>
   <div class="window-rail-logo">{ic('bot', 18)}</div>
   <div class="window-rail-group">
@@ -272,8 +272,8 @@ FRAME = '''
         <section class="sidebar-chat-group sidebar-section">{rows}</section>
       </nav>
     </aside>
-    <main class="conversation-panel">
-      <header class="conversation-header">
+    <main class="conversation-panel" data-skin-editor data-skin-picker>
+      <header class="conversation-header" data-skin-title>
         <div class="conversation-heading-group">
           <button type="button" class="ui-button conversation-title">
             <span class="agent-avatar demo-agent-avatar">E</span><span class="conversation-agent-name">Exhibits</span>
@@ -298,7 +298,7 @@ FRAME = '''
         </div></div></div>
         <div class="demo-file">{library}<span>Letters from the Coast - Visitor Route.pdf<small>PDF · 124 KB</small></span></div>
       </div>
-      <div class="composer-wrap">
+      <div class="composer-wrap" data-skin-metrics>
         {popover}
         <div class="skin-metrics" style="--skin-context-reserve: 184px"><span>Output speed ≈ 36 tok/s</span></div>
         <div class="composer" data-compact>

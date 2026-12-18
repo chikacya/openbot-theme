@@ -391,6 +391,7 @@ function attachConversationMetrics(style, updateChrome) {
         speed = document.createElement("span");
         metrics.append(context, speed);
         composer.before(metrics);
+        wrap.setAttribute("data-skin-metrics", "");
         // A re-render can replace the metrics node without replacing the native button.
         if (contextButton) {
           contextResize.unobserve(contextButton);
@@ -492,6 +493,7 @@ function attachConversationMetrics(style, updateChrome) {
         pause();
         followContextButton(null);
         metrics?.remove();
+        wrap.removeAttribute("data-skin-metrics");
       },
     };
   }
@@ -573,7 +575,7 @@ function attachConversationMetrics(style, updateChrome) {
     ".window-rail, .window-rail-group, .window-rail-server-slot, .server-rail-remote-list, " +
     ".server-rail-server-item, .server-rail-tooltip-trigger, " +
     ".sidebar, .sidebar-topbar, .sidebar-tabs-list, .sidebar-tabs-root, .agent-list, .agent-list-content, .sidebar-pinned-list, .sidebar-chat-group, " +
-    ".conversation-panel, .conversation-header, .conversation-heading-group, .conversation-agent-name, " +
+    ".conversation-panel, .conversation-header, .conversation-header-actions, .conversation-heading-group, .conversation-agent-name, " +
     ".agent-threads-tabs, .side-panel-tabs, .side-thread-panel, .composer-wrap, .composer, " +
     ".composer-toolbar, .composer-primary-actions, .settings-panel, .settings-panel-content, .agent-settings-page, .agent-settings-avatar-picker";
   const observer = new MutationObserver(records => {
@@ -581,21 +583,25 @@ function attachConversationMetrics(style, updateChrome) {
     for (const record of records) {
       const target = record.target;
       if (record.type === "childList") {
-        // A queued frame already reads the latest shell. Still handle stream starts below.
-        if (!frame && target.matches?.(shell)) requestUpdate();
         if (target.matches?.(".conversation-live, .virtual-chat-list, .virtual-chat-row, .message-entry-agent")) {
+          // Covered history can remount hundreds of rows while a topic is active.
+          // The visible pane samples its own stream when it becomes active again.
+          if (!record.addedNodes.length) continue;
+          const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
+          if (!scroller || scroller.classList.contains("conversation-covered")) continue;
           for (const node of record.addedNodes) {
             if (!(node instanceof Element) || !node.matches("[data-streaming]") && !node.querySelector("[data-streaming]")) continue;
-            const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
-            if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
+            for (const pane of panes.values()) pane.streamChanged(scroller);
             break;
           }
-        }
+        } else if (!frame && target.matches?.(shell)) requestUpdate();
       } else if (!frame && record.type === "characterData" && target.parentElement?.matches(".conversation-agent-name")) {
         requestUpdate();
       } else if (record.attributeName === "data-streaming") {
         const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
-        if (scroller) for (const pane of panes.values()) pane.streamChanged(scroller);
+        if (scroller && !scroller.classList.contains("conversation-covered")) {
+          for (const pane of panes.values()) pane.streamChanged(scroller);
+        }
       } else if (!frame && record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
           ".sidebar-tab, .sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, .server-rail-button, html")) {
         requestUpdate();
@@ -648,6 +654,30 @@ function attachFloatingChrome(style) {
   const label = (chinese, english) => document.documentElement.lang.startsWith("zh") ? chinese : english;
   let drawer, sideIdentity, sectionNav, chatFilter;
   let drawerPinned = false;
+  let drawerPage, navigationFrame;
+  // Only the frame itself changes navigation mode. Never watch class changes
+  // throughout the transcript or rescan it when switching sidebar modes.
+  const navigation = new MutationObserver(syncNavigation);
+  function syncNavigation() {
+    const rail = drawer?.parentElement;
+    if (!rail || !navigationFrame) return;
+    const page = navigationFrame.getAttribute("data-window-page");
+    if (page !== drawerPage) {
+      drawerPage = page;
+      setDrawer(false);
+    }
+    const name = page === "agents"
+      ? label("工作区导航", "Workspace navigation")
+      : label("返回助手列表", "Back to agents");
+    if (drawer.getAttribute("aria-label") !== name) drawer.setAttribute("aria-label", name);
+    let mode = "full";
+    if (navigationFrame.classList.contains("app-frame-page-open")) {
+      mode = navigationFrame.getAttribute("data-window-page-kind") === "settings" ? "settings" : "page";
+    } else if (navigationFrame.matches(".app-frame-sidebar-compact,.app-frame-sidebar-closed")) {
+      mode = "compact";
+    }
+    if (rail.dataset.skinRail !== mode) rail.dataset.skinRail = mode;
+  }
   const drawerRails = new WeakSet();
   let contextHover, contextTimer, contextAnchor;
   const providerNames = { codex: "ChatGPT", claude: "Claude", gemini: "Gemini", opencode: "OpenCode" };
@@ -661,7 +691,11 @@ function attachFloatingChrome(style) {
       usageLocale = language;
       percentage = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
     }
-    for (const button of drawer.parentElement.querySelectorAll(".window-rail-usage:not(.window-rail-usage-more)")) {
+    const rail = drawer.parentElement;
+    const buttons = rail.querySelectorAll(".window-rail-usage");
+    rail.toggleAttribute("data-skin-usage", buttons.length > 0);
+    for (const button of buttons) {
+      if (button.classList.contains("window-rail-usage-more")) continue;
       const usageLabel = button.getAttribute("aria-label");
       const cacheKey = usageLabel?.includes("%") ? [language, usageLabel].join("\n") : null;
       if (cacheKey && usageLabels.get(button) === cacheKey) continue;
@@ -826,12 +860,23 @@ function attachFloatingChrome(style) {
   }
 
   function setDrawer(open) {
-    if (drawer && drawer.ariaExpanded !== String(open)) drawer.ariaExpanded = String(open);
+    if (drawer && drawer.ariaExpanded !== String(open)) {
+      drawer.ariaExpanded = String(open);
+      drawer.parentElement?.toggleAttribute("data-skin-open", open);
+    }
     if (!open) drawerPinned = false;
   }
 
-  function mountDrawer(rail) {
+  function removeDrawer() {
+    const rail = drawer?.parentElement;
+    rail?.removeAttribute("data-skin-rail");
+    rail?.removeAttribute("data-skin-open");
+    rail?.removeAttribute("data-skin-usage");
     drawer?.remove();
+  }
+
+  function mountDrawer(rail) {
+    removeDrawer();
     drawer = rail && document.createElement("button");
     if (!drawer) return;
     drawer.type = "button";
@@ -848,7 +893,7 @@ function attachFloatingChrome(style) {
     }
     drawer.addEventListener("click", () => {
       // Delegate to the native Agents action so nested pages return in one step.
-      const home = rail.querySelector(":scope > .window-rail-group button:has(.lucide-bot)");
+      const home = rail.querySelector(":scope > .window-rail-group button:has(.openbot-icon-bot, .lucide-bot)");
       if (home && !home.disabled && !document.querySelector('.app-frame[data-window-page="agents"]')) {
         setDrawer(false);
         home.click();
@@ -863,28 +908,36 @@ function attachFloatingChrome(style) {
     rail.prepend(drawer);
   }
 
+  function setFilter(open) {
+    chatFilter.ariaExpanded = String(open);
+    chatFilter.closest(".sidebar")?.setAttribute("data-skin-filter", open ? "open" : "closed");
+  }
+
   function closeFilter() {
-    if (chatFilter?.ariaExpanded === "true") chatFilter.ariaExpanded = "false";
+    if (chatFilter?.ariaExpanded === "true") setFilter(false);
+  }
+
+  function removeFilter() {
+    chatFilter?.closest(".sidebar")?.removeAttribute("data-skin-filter");
+    chatFilter?.remove();
+    chatFilter = null;
   }
 
   function updateFilter() {
     const wrap = document.querySelector(".sidebar > .sidebar-search-wrap");
     const selected = document.querySelector('.sidebar-tab[aria-selected="true"]');
     if (!wrap || !selected) {
-      chatFilter?.remove();
-      chatFilter = null;
+      removeFilter();
       return;
     }
     if (chatFilter?.parentElement !== wrap) {
-      chatFilter?.remove();
+      removeFilter();
       chatFilter = document.createElement("button");
       chatFilter.type = "button";
       chatFilter.className = "skin-chat-filter";
-      chatFilter.ariaExpanded = "false";
-      chatFilter.addEventListener("click", () => {
-        chatFilter.ariaExpanded = String(chatFilter.ariaExpanded !== "true");
-      });
+      chatFilter.addEventListener("click", () => setFilter(chatFilter.ariaExpanded !== "true"));
       wrap.prepend(chatFilter);
+      setFilter(false);
     }
     const name = selected.querySelector(".sidebar-tab-name")?.textContent ?? selected.textContent;
     if (chatFilter.textContent !== name) chatFilter.textContent = name;
@@ -931,15 +984,23 @@ function attachFloatingChrome(style) {
   function update() {
     const rail = document.querySelector(".app-window > .window-rail");
     if ((rail && drawer?.parentElement !== rail) || (!rail && drawer)) mountDrawer(rail);
-    if (drawer) {
-      const name = document.querySelector('.app-frame[data-window-page="agents"]')
-        ? label("工作区导航", "Workspace navigation")
-        : label("返回助手列表", "Back to agents");
-      if (drawer.getAttribute("aria-label") !== name) drawer.setAttribute("aria-label", name);
+    const frame = document.querySelector(".app-window > .app-frame");
+    if (frame !== navigationFrame) {
+      navigation.disconnect();
+      navigationFrame = frame;
+      if (frame) navigation.observe(frame, { attributeFilter: ["class", "data-window-page", "data-window-page-kind"] });
     }
+    syncNavigation();
     updateUsage();
     updateServerTabs();
     updateFilter();
+    // Resolve structural conditions on shell updates, outside transcript style invalidation.
+    for (const panel of document.querySelectorAll(".conversation-panel")) {
+      const header = panel.querySelector(":scope > .conversation-header");
+      panel.toggleAttribute("data-skin-editor", !!panel.querySelector(":scope > .composer-wrap > .composer"));
+      panel.toggleAttribute("data-skin-picker", !!header?.querySelector(".provider-model-picker"));
+      header?.toggleAttribute("data-skin-title", !!header.querySelector(".conversation-title"));
+    }
     const title = document.querySelector(titleSelector);
     const avatarPicker = document.querySelector(".conversation-panel > .settings-panel .agent-settings-avatar-picker");
     if ((avatarPicker && title && sideIdentity?.previousElementSibling !== avatarPicker) || (sideIdentity && (!avatarPicker || !title))) {
@@ -985,14 +1046,20 @@ function attachFloatingChrome(style) {
   style.cleanupFloatingChrome = () => {
     events.abort();
     portals.disconnect();
+    navigation.disconnect();
     document.querySelectorAll(".skin-thread-delete,.skin-thread-cancel").forEach(button => button.remove());
     document.querySelectorAll("[data-skin-delete-title]").forEach(menu => delete menu.dataset.skinDeleteTitle);
     clearTimeout(contextTimer);
     contextAnchor?.removeAttribute("data-skin-context-anchor");
-    chatFilter?.remove();
-    drawer?.remove();
+    removeFilter();
+    removeDrawer();
     sideIdentity?.remove();
     sectionNav?.remove();
+    for (const node of document.querySelectorAll("[data-skin-editor],[data-skin-picker],[data-skin-title]")) {
+      node.removeAttribute("data-skin-editor");
+      node.removeAttribute("data-skin-picker");
+      node.removeAttribute("data-skin-title");
+    }
     document.querySelectorAll("[data-skin-usage-value]").forEach(button => {
       delete button.dataset.skinUsageName;
       delete button.dataset.skinUsageValue;
@@ -1020,12 +1087,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 17) {
+      if (style.skinMetricsVersion !== 22) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 17;
+        style.skinMetricsVersion = 22;
       }
     };
     if (document.head) mount();
