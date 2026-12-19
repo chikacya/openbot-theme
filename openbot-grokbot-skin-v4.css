@@ -33,11 +33,11 @@
   --skin-user-text: #161616;
 }
 :root[data-openbot-color-scheme="light"] {
-  --openbot-bg-frame: #f5f5f5;
+  --openbot-bg-frame: #fff;
   --openbot-bg-canvas: #ffffff;
-  --openbot-bg-sidebar: #f5f5f5;
+  --openbot-bg-sidebar: #f8f8f9;
   --openbot-bg-surface: #f4f4f5;
-  --openbot-bg-surface-raised: #f1f1f1;
+  --openbot-bg-surface-raised: #f3f3f4;
   --openbot-bg-control: #f5f5f5;
   --openbot-bg-control-hover: #ebebee;
   --openbot-bg-control-active: #e4e4e8;
@@ -45,21 +45,37 @@
   --openbot-border-strong: rgba(0, 0, 0, 0.05);
   --openbot-border-grouped: rgba(0, 0, 0, 0.08);
   --openbot-text-primary: #1c1c1c;
-  --openbot-text-secondary: #6a6b70;
-  --openbot-text-dim: #696d77;
+  --openbot-text-secondary: #606168;
+  --openbot-text-dim: #6a6b72;
   --openbot-accent: #1680f3;
   --openbot-accent-text: #1680f3;
   --openbot-accent-soft: rgba(47, 111, 228, 0.12);
   --skin-control-surface: #fff;
-  --skin-sidebar-surface: #f5f5f5;
+  --skin-sidebar-surface: var(--openbot-bg-sidebar);
   --skin-overlay-surface: #fff;
   --skin-menu-surface: #fff;
   --skin-ring: rgba(22, 24, 29, 0.12);
   --skin-shadow: 0 3px 10px rgb(24 27 35 / 9%);
-  --skin-pin: #eaeaea;
-  --skin-selection: #e1e1e1;
+  --skin-pin: transparent;
+  --skin-selection: #e6e6e9;
   --skin-user-bubble: #1c1c1c;
   --skin-user-text: #fff;
+}
+
+/* Keep white chrome continuous and distinguish controls on the white canvas. */
+:root[data-openbot-color-scheme="light"] .app-window > .app-frame-edge::before {
+  border-color: transparent;
+}
+:root[data-openbot-color-scheme="light"] .sidebar .agent-row:not(.agent-row-active,[aria-current="true"]):hover {
+  background-color: #f0f0f2;
+}
+:root[data-openbot-color-scheme="light"] .conversation-panel > .side-panel-header > .tab-shape,
+:root[data-openbot-color-scheme="light"] .skin-section-nav {
+  background-color: #f1f1f3;
+}
+:root[data-openbot-color-scheme="light"]:not([data-openbot-window-glass]) :is(.conversation-panel,.side-thread-panel) .composer:focus-within {
+  background-color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(25 25 30 / 18%), 0 2px 8px rgb(0 0 0 / 4%);
 }
 
 /* ---------- 2. Workspace drawer and server footer ---------- */
@@ -259,13 +275,9 @@
   :scope[data-skin-rail="full"][data-skin-usage]:not([data-skin-open], [data-demo]) {
     height: 88px;
     padding-inline-end: 8px;
-    --skin-usage-row: visible;
-  }
-  /* Evaluate the footer state once. Keep chat mutations from invalidating
-     every button through a shared ancestor :has() selector. */
-  @container style(--skin-usage-row: visible) {
-    :scope .window-rail-server-slot { padding-inline-end: 40px; }
-    :scope .window-rail-end > .window-rail-group:has(> .window-rail-usage) {
+
+    & .window-rail-server-slot { padding-inline-end: 40px; }
+    & .window-rail-end > .window-rail-group {
       display: flex;
       order: -1;
       flex: none;
@@ -280,10 +292,10 @@
       scrollbar-width: none;
     }
     /* A bare :not() here invalidates the transcript on unrelated DOM updates. */
-    :scope .window-rail-end > .window-rail-group > :where(.ui-motion-tooltip-trigger, .credits-rail-chip, .window-rail-button):not(.window-rail-usage) {
+    & .window-rail-end > .window-rail-group > :where(.ui-motion-tooltip-trigger, .credits-rail-chip, .window-rail-button):not(.window-rail-usage) {
       display: none;
     }
-    :scope .window-rail-group .window-rail-usage {
+    & .window-rail-group .window-rail-usage {
       display: inline-flex;
       flex: 1 0 auto;
       width: auto;
@@ -301,15 +313,15 @@
       --skin-usage-ink: var(--openbot-text-secondary);
       border-radius: 7px;
     }
-    :scope .window-rail-group .window-rail-usage[data-usage-tone="warning"] { --skin-usage-ink: #dc9234; }
-    :scope .window-rail-group .window-rail-usage[data-usage-tone="critical"] { --skin-usage-ink: #eb6464; }
-    :scope .window-rail-group .window-rail-usage:is(:hover,:focus-visible,[aria-expanded="true"]) {
+    & .window-rail-group .window-rail-usage[data-usage-tone="warning"] { --skin-usage-ink: #dc9234; }
+    & .window-rail-group .window-rail-usage[data-usage-tone="critical"] { --skin-usage-ink: #eb6464; }
+    & .window-rail-group .window-rail-usage:is(:hover,:focus-visible,[aria-expanded="true"]) {
       background-color: var(--openbot-bg-control-hover);
     }
-    :scope .window-rail-group .window-rail-usage::before { order: 1; }
-    :scope .window-rail-group .window-rail-usage::after,
-    :scope .window-rail-group .window-rail-usage[data-skin-usage-value]::before,
-    :scope .window-rail-group .window-rail-usage-count { font-size: 11px; }
+    & .window-rail-group .window-rail-usage::before { order: 1; }
+    & .window-rail-group .window-rail-usage::after,
+    & .window-rail-group .window-rail-usage[data-skin-usage-value]::before,
+    & .window-rail-group .window-rail-usage-count { font-size: 11px; }
   }
   .window-rail-group .credits-rail-chip::after { content: "Credits" / ""; }
   :lang(zh) .window-rail-group .credits-rail-chip::after { content: "积分" / ""; }
@@ -432,7 +444,7 @@
   --skin-server-tab-start: 190px;
 }
 .app-frame.app-frame-with-server-rail > .sidebar {
-  margin-block-start: calc(-1 * var(--skin-server-tab-height));
+  margin-block-start: var(--skin-sidebar-offset, calc(-1 * var(--skin-server-tab-height)));
 }
 .app-frame-with-server-rail > .sidebar.sidebar-compact .sidebar-topbar {
   position: relative;
@@ -442,9 +454,7 @@
 .app-window > .app-frame-with-server-rail[data-window-page-kind="settings"]:has(.settings-page-path-row:empty) {
   padding-block-start: 0;
   --skin-server-tab-end: 52px;
-}
-.app-frame-with-server-rail[data-window-page-kind="settings"]:has(.settings-page-path-row:empty) > .sidebar {
-  margin-block-start: 0;
+  --skin-sidebar-offset: 0px;
 }
 .app-window > .app-frame-with-server-rail.app-frame-page-open:not(.app-frame-sidebar-compact) {
   --skin-server-tab-start: max(190px, calc(var(--skin-sidebar-width) + var(--skin-tab-gutter)));
@@ -749,7 +759,6 @@
 
 /* Hide the hairline, keep the resize hit areas. */
 .app-window > .app-frame-edge > .sidebar::before,
-.app-window > .app-frame-edge > .sidebar .sidebar-topbar::after,
 .app-frame .panel-resizer:not(:hover, :focus-visible)::before,
 .app-frame .panel-resizer:not(:hover, :focus-visible)::after {
   background: transparent;
@@ -1257,11 +1266,11 @@
   width: var(--skin-sidebar-tool-size);
   height: var(--skin-sidebar-tool-size);
   padding: 0;
-  border: 1px solid var(--skin-ring);
+  border: 1px solid var(--openbot-border-strong);
   border-radius: 50%;
   background: var(--skin-control-surface);
   color: var(--openbot-text-primary);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  box-shadow: none;
 }
 .sidebar:not(.sidebar-compact) > .sidebar-search-wrap > .sidebar-filter-button {
   position: absolute;
@@ -1356,11 +1365,13 @@
 .conversation-panel:has(> .side-panel-toggle-slot) > .side-panel-header {
   --side-panel-toggle-space: 54px;
 }
-.conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header[data-skin-title] {
-  padding-inline: 20px;
+/* Scope the toggle state to the header, not the scrolling transcript. */
+.conversation-panel > .conversation-header:has(~ .side-panel-toggle-slot > [aria-expanded="false"]) {
+  --skin-toggle-closed: yes;
+  &[data-skin-title] { padding-inline: 20px; }
 }
-.conversation-panel:has(> .side-panel-toggle-slot > [aria-expanded="false"]) > .conversation-header .conversation-header-actions {
-  margin-inline-end: 32px;
+@container style(--skin-toggle-closed: yes) {
+  .conversation-panel > .conversation-header .conversation-header-actions { margin-inline-end: 32px; }
 }
 
 /* Nest the native thread menu and active tab at the end of the title pill. */
@@ -1560,7 +1571,14 @@
 .conversation-panel.side-panel-docked:has(> .side-panel-header) {
   --left-header-height: var(--skin-conversation-header-height);
 }
-/* 浏览器面板右上角三个操作按钮：合并成一个玻璃胶囊，和圆形开关同高同风格 */
+/* Keep the resize targets, but remove the short toolbar dividers. */
+:root .app-window > .app-frame-edge > .sidebar .sidebar-topbar::after,
+.conversation-panel > .side-panel-header::before,
+:root .app-window .conversation-panel > .side-panel-toggle-slot > .side-panel-toggle::before {
+  display: none;
+}
+
+/* Use the same spacing for unframed inspector actions and active tabs. */
 .conversation-panel > .side-panel-header {
   --skin-side-control-size: 36px;
   --skin-side-actions-width: 0px;
@@ -1578,10 +1596,9 @@
   gap: 2px;
   height: var(--skin-side-control-size);
   padding: 0 4px;
-  border: 1px solid var(--skin-ring);
-  border-radius: 999px;
-  background: var(--skin-control-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
 }
 .conversation-panel > .side-panel-header > .side-panel-actions:not(:has(> .ui-button)) { display: none; }
 .conversation-panel > .side-panel-header .side-panel-actions > .ui-button {
@@ -1591,7 +1608,7 @@
   padding: 0;
   border-radius: 999px;
 }
-.conversation-panel > .side-panel-header .side-panel-actions > .ui-button:hover {
+.conversation-panel > .side-panel-header .side-panel-actions > .ui-button:is(:hover,:focus-visible,[aria-expanded="true"]) {
   background-color: var(--openbot-bg-control-hover);
 }
 /* Balance the current right-hand controls, but keep room for a full tab. */
@@ -1614,13 +1631,16 @@
   top: calc((var(--left-header-height, 38px) - var(--skin-side-control-size)) / 2);
   bottom: auto;
   height: var(--skin-side-control-size);
-  border: 1px solid var(--skin-ring);
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--skin-control-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+  box-shadow: none;
 }
-.conversation-panel > .side-panel-header:not(:has(> .side-panel-tabs > .side-panel-tab[data-selected])) > .tab-shape {
-  display: none;
+.conversation-panel > .side-panel-header:not(:has(> .side-panel-tabs > .side-panel-tab[data-selected])) {
+  --skin-empty-tabs: yes;
+}
+@container style(--skin-empty-tabs: yes) {
+  .conversation-panel > .side-panel-header > .tab-shape { display: none; }
 }
 .conversation-panel > .side-panel-header .side-panel-tab .side-panel-tab-select {
   height: var(--skin-side-control-size);
@@ -1657,9 +1677,6 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 :root[data-openbot-window-glass] .app-window .app-frame > .sidebar,
 :root[data-openbot-window-glass] .app-frame :is(.app-frame-panes, .server-connection-content, .conversation-panel, .side-panel-docked),
 :root[data-openbot-window-glass] .conversation-panel > .conversation-header[data-skin-title] {
-  background: transparent;
-}
-:root[data-openbot-window-glass] .app-window .app-frame > .sidebar .sidebar-topbar::after {
   background: transparent;
 }
 :root[data-openbot-window-glass] :is(.conversation-panel, .side-thread-panel) .composer {
@@ -1739,7 +1756,11 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
 .conversation-scroll .message-markdown tbody tr + tr td { border-block-start: 1px solid var(--openbot-border-strong); }
 .conversation-scroll .message-markdown :is(td,th) { padding: 8px 12px; }
 .conversation-scroll .message-markdown pre { padding: 12px 14px; line-height: 1.55; overflow-x: auto; }
-.window-rail[data-skin-rail="full"]:not([data-skin-open]) { box-shadow: inset 0 1px var(--openbot-border-strong); }
+/* Match the footer to the sidebar, including its one column boundary. */
+:root .app-window > .window-rail[data-skin-rail="full"] {
+  background-color: var(--skin-sidebar-surface);
+  box-shadow: inset -1px 0 var(--openbot-border-strong);
+}
 .conversation-panel .settings-panel .settings-link-group { border-radius: 13px; }
 .conversation-panel .settings-panel .agent-settings-page {
   display: grid;
@@ -1769,15 +1790,15 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   border-color: var(--openbot-accent);
   background: var(--openbot-bg-canvas);
 }
-.agent-settings-page .settings-link-group {
+.conversation-panel .settings-panel .agent-settings-page .settings-link-group {
   background: var(--openbot-bg-control);
-  border-color: var(--openbot-border-strong);
+  border-color: transparent;
 }
 .agent-settings-page .settings-link-section { margin-block-start: 4px; }
 .agent-settings-page .settings-link { min-height: 42px; }
 .agent-settings-page .skin-section-nav {
   margin-block-end: 3px;
-  box-shadow: inset 0 0 0 1px var(--openbot-border-strong);
+  box-shadow: none;
 }
 .conversation-panel > .settings-panel .agent-settings-page > .agent-settings-avatar-picker {
   grid-column: 1;
@@ -1809,6 +1830,17 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
   background: color-mix(in srgb, var(--openbot-bg-sidebar) 48%, transparent);
 }
 
+/* Keep navigation discoverable with either a pointer or keyboard. */
+@media (hover: hover) and (pointer: fine) {
+  .app-frame[data-window-page="agents"] > .sidebar:not(:hover,:focus-within,.sidebar-compact) .sidebar-history-button,
+  .agent-settings-avatar-picker:not(:hover,:focus-within) .agent-settings-avatar-badge {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-history-button, .agent-settings-avatar-badge { transition: opacity 120ms ease, background-color 120ms ease; }
+}
+
 /* Put the three navigation commands in one row without moving native nodes. */
 @media (min-width: 721px) {
   .app-frame[data-window-page-kind="agents"] > .sidebar:not(.sidebar-compact) .sidebar-topbar .sidebar-toggle-button {
@@ -1817,7 +1849,7 @@ html:active-view-transition-type(side-panel-close)::view-transition { pointer-ev
     inset-inline-end: calc(var(--skin-sidebar-tools-end) + 2 * (var(--skin-sidebar-tool-size) + 4px));
     width: var(--skin-sidebar-tool-size);
     height: var(--skin-sidebar-tool-size);
-    border: 1px solid var(--skin-ring);
+    border: 1px solid var(--openbot-border-strong);
     border-radius: 50% !important;
     color: var(--openbot-text-primary);
     background-color: var(--skin-control-surface);
