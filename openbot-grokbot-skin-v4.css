@@ -444,6 +444,9 @@
   background: var(--skin-sidebar-surface);
   z-index: 2;
 }
+/* Secondary pages place the home button and its drawer over the server
+   column. Electron drag regions can intercept clicks even below an overlay. */
+.app-frame.app-frame-page-open > .server-rail { -webkit-app-region: no-drag; }
 .app-frame > .server-rail::before,
 .app-frame > .server-rail::after { display: none; }
 .server-rail .server-rail-button { border-radius: 14px; }
