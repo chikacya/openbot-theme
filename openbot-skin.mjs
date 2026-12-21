@@ -717,13 +717,15 @@ function attachFloatingChrome(style) {
     }
   }
 
-  function updateServerTabs() {
-    for (const button of document.querySelectorAll(".app-frame > .server-rail button.server-rail-button:not(.server-rail-action,.server-rail-folder)")) {
-      // Native labels append connection status after the name. Keep the full accessible label.
+  function updateServerRail(frame) {
+    if (!frame) return;
+    const rail = frame.querySelector(":scope > .server-rail");
+    const remotes = rail?.querySelector(".server-rail-remote-list");
+    frame.toggleAttribute("data-skin-local-only", remotes?.childElementCount === 0);
+    if (!rail) return;
+    for (const button of rail.querySelectorAll(".server-rail-button:not(.server-rail-action,.server-rail-folder)")) {
       const label = button.getAttribute("aria-label") ?? "";
-      const name = label.replace(/^(?:Server|服务器)\s+/i, "").replace(/, (?:出错|Error)(?:, .*|$)/i, "");
       button.toggleAttribute("data-skin-server-error", /, (?:出错|Error)(?:, |$)/i.test(label));
-      if (name && button.dataset.skinServerTabName !== name) button.dataset.skinServerTabName = name;
     }
   }
 
@@ -992,7 +994,7 @@ function attachFloatingChrome(style) {
     }
     syncNavigation();
     updateUsage();
-    updateServerTabs();
+    updateServerRail(frame);
     updateFilter();
     // Resolve structural conditions on shell updates, outside transcript style invalidation.
     for (const panel of document.querySelectorAll(".conversation-panel")) {
@@ -1065,8 +1067,8 @@ function attachFloatingChrome(style) {
       delete button.dataset.skinUsageValue;
       button.style.removeProperty("--skin-remaining");
     });
-    document.querySelectorAll("[data-skin-server-tab-name]").forEach(button => {
-      delete button.dataset.skinServerTabName;
+    navigationFrame?.removeAttribute("data-skin-local-only");
+    document.querySelectorAll("[data-skin-server-error]").forEach(button => {
       delete button.dataset.skinServerError;
     });
   };
