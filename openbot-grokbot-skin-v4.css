@@ -657,6 +657,10 @@
 :root .app-window > .window-rail:not([hidden]) ~ .app-frame-edge.app-frame-platform-darwin:not(.app-frame-with-server-rail,.web-app-frame) {
   --top-row-controls-start: 84px;
 }
+/* Align native page tabs with the history buttons after the server column. */
+:root .app-window > .window-rail:not([hidden]) ~ .app-frame-edge-layout.app-frame-platform-darwin.app-frame-with-server-rail.app-frame-page-open {
+  --top-row-controls-start: calc(10px + var(--skin-traffic-inset));
+}
 :root .app-window > .app-frame-platform-darwin[data-window-page-kind="titled"] > .window-page .agent-usage-header {
   margin-inline-start: max(160px, var(--top-row-tabs-start, 0px));
 }
@@ -1059,7 +1063,7 @@
   font-size: 11px;
 }
 /* The title bar's icon-only mode does not apply to the footer label. */
-.conversation-panel[data-skin-editor] > .conversation-header .provider-model-trigger-name {
+.conversation-panel[data-skin-editor] > .conversation-header :is(.provider-model-trigger-name,.provider-model-trigger-effort) {
   inline-size: auto;
   margin-inline-start: 0;
   opacity: 1;
@@ -1247,10 +1251,11 @@
   grid-area: 1 / 1;
 }
 .conversation-header[data-skin-title] > .conversation-heading-group {
+  container: skin-heading / inline-size;
   width: 100%;
   min-width: 0;
   justify-content: center;
-  padding-inline: min(54px, 22%);
+  padding-inline: min(68px, 22%);
   margin-inline-end: 0;
   pointer-events: none;
 }
@@ -1269,7 +1274,7 @@
   color: var(--openbot-text-primary);
   box-shadow: none;
 }
-.conversation-panel > .conversation-header[data-skin-title] > .tab-shape { display: none; }
+.conversation-panel > .conversation-header[data-skin-title] > .tab-shape { display: none !important; }
 .conversation-header .conversation-title h1 { overflow: hidden; }
 .conversation-header .conversation-title .agent-avatar { flex: none; width: 23px; height: 23px; }
 .conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button:hover { background-color: var(--openbot-bg-control-hover) !important; }
@@ -1340,7 +1345,7 @@
   flex: 0 1 auto;
   height: 38px;
   min-width: 36px;
-  max-inline-size: 34%;
+  max-inline-size: min(60%, 240px);
   gap: 0;
   margin-inline-start: 0;
   padding-inline: 2px 5px;
@@ -1353,7 +1358,7 @@
 }
 .conversation-header .agent-threads-header .agent-threads-tabs-area {
   min-width: 0;
-  max-inline-size: calc(100% - 28px);
+  max-inline-size: 130px;
 }
 .conversation-header .agent-threads-header .agent-threads-tabs-area:not(:has(.agent-threads-tab[aria-selected="true"])),
 .conversation-header .agent-threads-header .agent-threads-tab:not([aria-selected="true"]),
@@ -1374,11 +1379,90 @@
   height: 28px;
   border-radius: 50%;
 }
+/* 0.96 includes a localized count in the native topic menu trigger.
+   Fit the actual chat column, including when the inspector is docked. */
+.conversation-header .agent-threads-header .agent-threads-menu-count.agent-threads-menu-button {
+  width: auto;
+  gap: 5px;
+  padding-inline: 6px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 14px;
+}
+.agent-threads-menu-count.agent-threads-menu-button > svg { order: 1; }
+@container skin-heading (max-width: 350px) {
+  .agent-threads-menu-count > span:not(.agent-threads-menu-unread) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container skin-heading (max-width: 210px) {
+  .conversation-panel > .conversation-header .conversation-heading-group .conversation-title.ui-button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .conversation-title .conversation-agent-name { overflow: hidden; text-overflow: ellipsis; }
+  .conversation-header .agent-threads-header .agent-threads-tab[aria-selected="true"] {
+    max-width: 32px;
+    padding-inline: 8px;
+    gap: 0;
+    overflow: hidden;
+  }
+}
+
+/* Keep native menu roles, state marks, scrolling and archive actions. */
+.ui-action-menu:is(.agent-threads-menu,.agent-threads-tab-menu,.agent-context-submenu) {
+  border: 1px solid var(--skin-ring);
+  border-radius: 15px;
+  background: var(--skin-menu-surface);
+  box-shadow: var(--skin-shadow);
+  padding: 6px;
+}
+.ui-action-menu.agent-threads-menu {
+  width: min(352px, 100vw - 24px);
+  max-width: calc(100vw - 24px);
+}
+.ui-action-menu.agent-threads-menu .agent-threads-menu-list {
+  max-height: min(360px, 50vh);
+}
+.ui-action-menu.agent-threads-menu [role="menuitem"] {
+  min-height: 36px;
+  gap: 6px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+/* An idle mark has no glyph but the native menu still reserves 24px. */
+.agent-threads-menu-item .agent-threads-tab-mark-slot:not([data-open]) {
+  max-width: 0;
+  margin-inline-start: -6px;
+  overflow: hidden;
+}
+.threads-pane .threads-pane-row {
+  border-radius: 9px;
+  font-size: 13px;
+}
+.threads-pane .threads-pane-item + .threads-pane-item { margin-block-start: 2px; }
+.agent-threads-menu-item .agent-threads-menu-time,
+.threads-pane .threads-pane-time {
+  font-size: 12px;
+  color: var(--openbot-text-secondary);
+}
+.agent-threads-menu-item[aria-current] .agent-threads-menu-title,
+.threads-pane-row[aria-current="true"] .threads-pane-title {
+  font-weight: 600;
+}
 .agent-threads-menu-item .skin-thread-delete {
   display: grid;
   place-items: center;
   flex: 0 0 22px;
+  width: 22px;
   height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   border-radius: 50%;
   color: var(--openbot-text-secondary);
   font: 17px/1 system-ui;
@@ -1559,6 +1643,10 @@
   margin-inline-start: clamp(0px,
     calc(var(--side-panel-width, 380px) - var(--side-panel-toggle-space, 8px) - var(--skin-side-actions-width) - 150px),
     var(--skin-side-tab-gutter));
+}
+/* Multiple panes need the full strip before OpenBot measures overflow. */
+.conversation-panel > .side-panel-header .side-panel-tabs:has(> .side-panel-tab ~ .side-panel-tab) {
+  margin-inline-start: 0;
 }
 .conversation-panel > .side-panel-header .side-panel-tab {
   height: var(--skin-side-control-size);
