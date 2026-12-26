@@ -510,23 +510,25 @@ function attachConversationMetrics(style, updateChrome) {
     else delete button.dataset.skinServerName;
   }
 
-  function update() {
-    updateChrome();
-    syncServerName();
-    const server = serverButton?.dataset.skinServerName || serverButton;
-    const row = document.querySelector(".sidebar .agent-row-active");
+  function chatAgentId(row) {
     const pinnedKey = row?.closest("[data-pinned-key]")?.dataset.pinnedKey;
-    const agentId = row?.closest("[data-chat-id]")?.dataset.chatId ??
+    return row?.closest("[data-chat-id]")?.dataset.chatId ??
       (pinnedKey?.startsWith("agent:") ? pinnedKey.slice("agent:".length) : undefined);
+  }
+
+  // Start at the selection commit, before the reused list paints its old offset.
+  // OpenBot owns scroll restoration, including positions away from the bottom.
+  function enterChat(agentId) {
+    if (!agentId || agentId === lastChatAgent) return;
     const timeline = document.querySelector(
       '.app-frame[data-window-page-kind="agents"] .conversation-panel > .conversation-scroll:not(.conversation-covered)',
     );
-    if (agentId && timeline) {
-      if (lastChatAgent && lastChatAgent !== agentId && !reducedMotion.matches) {
+    if (timeline) {
+      if (lastChatAgent && !reducedMotion.matches) {
         chatEntrance?.cancel();
         chatEntrance = timeline.animate([
-          { opacity: 0.68, translate: "0 5px" },
-          { opacity: 1, translate: "0 0" },
+          { opacity: 0 },
+          { opacity: 1 },
         ], {
           duration: 160,
           easing: "cubic-bezier(0.23, 1, 0.32, 1)",
@@ -534,6 +536,14 @@ function attachConversationMetrics(style, updateChrome) {
       }
       lastChatAgent = agentId;
     }
+  }
+
+  function update() {
+    updateChrome();
+    syncServerName();
+    const server = serverButton?.dataset.skinServerName || serverButton;
+    const agentId = chatAgentId(document.querySelector(".sidebar .agent-row-active"));
+    enterChat(agentId);
     const wraps = new Set(document.querySelectorAll(
       ".conversation-panel > .composer-wrap:not(.conversation-covered,[inert]), .side-thread-panel > .composer-wrap",
     ));
@@ -570,6 +580,24 @@ function attachConversationMetrics(style, updateChrome) {
     });
   }
 
+  // OpenBot can animate every static row by the live activity height when
+  // prepending history, even though it has already restored the scroll anchor.
+  let loadingList, settleTimer;
+  function clearPrepend() {
+    clearTimeout(settleTimer);
+    loadingList?.removeAttribute("data-skin-prepending");
+    loadingList = undefined;
+  }
+  function markPrepend(list) {
+    if (loadingList !== list) {
+      clearPrepend();
+      loadingList = list;
+      list.setAttribute("data-skin-prepending", "");
+    }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(clearPrepend, 350);
+  }
+
   // Watch shell changes, ignoring mutations within messages and the editable input.
   const shell = "#root, .app-window, .app-frame, .app-frame-panes, .server-connection-workspace, .server-connection-content, " +
     ".window-rail, .window-rail-group, .window-rail-server-slot, .server-rail-remote-list, " +
@@ -589,6 +617,9 @@ function attachConversationMetrics(style, updateChrome) {
           if (!record.addedNodes.length) continue;
           const scroller = target.closest(".conversation-scroll, .agent-thread-scroll");
           if (!scroller || scroller.classList.contains("conversation-covered")) continue;
+          if (!record.previousSibling && record.nextSibling && target.classList.contains("virtual-chat-list-static")) {
+            markPrepend(target);
+          }
           for (const node of record.addedNodes) {
             if (!(node instanceof Element) || !node.matches("[data-streaming]") && !node.querySelector("[data-streaming]")) continue;
             for (const pane of panes.values()) pane.streamChanged(scroller);
@@ -602,6 +633,9 @@ function attachConversationMetrics(style, updateChrome) {
         if (scroller && !scroller.classList.contains("conversation-covered")) {
           for (const pane of panes.values()) pane.streamChanged(scroller);
         }
+      } else if (record.attributeName === "aria-pressed" && target.matches(".sidebar .agent-row-active")) {
+        enterChat(chatAgentId(target));
+        requestUpdate();
       } else if (!frame && record.type === "attributes" && target.matches(".agent-row, .agent-threads-tab, .side-panel-thread-tab, .composer-wrap, " +
           ".sidebar-tab, .sidebar-server-name, .window-rail-usage, .window-rail-usage-arc, .server-rail-button, html")) {
         requestUpdate();
@@ -611,6 +645,7 @@ function attachConversationMetrics(style, updateChrome) {
   function syncVisibility() {
     if (document.hidden) {
       observer.disconnect();
+      clearPrepend();
       cancelAnimationFrame(frame);
       frame = 0;
       chatEntrance?.cancel();
@@ -638,6 +673,7 @@ function attachConversationMetrics(style, updateChrome) {
     document.removeEventListener("visibilitychange", syncVisibility);
     document.removeEventListener("DOMContentLoaded", syncVisibility);
     observer.disconnect();
+    clearPrepend();
     cancelAnimationFrame(frame);
     chatEntrance?.cancel();
     unsubscribe?.();
@@ -1089,12 +1125,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 22) {
+      if (style.skinMetricsVersion !== 25) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 22;
+        style.skinMetricsVersion = 25;
       }
     };
     if (document.head) mount();

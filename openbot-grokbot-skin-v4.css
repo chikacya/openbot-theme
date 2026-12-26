@@ -785,6 +785,16 @@
 .message-attachment { border: 0; border-radius: 12px; background: transparent; box-shadow: none; }
 .message-time { color: var(--openbot-text-dim); font-size: 11.5px; }
 .message-markdown pre { border-radius: 12px; }
+/* Keep prepended batches on the scroll offset's pixel grid. Never round
+   virtualized rows, whose measured offsets are managed by OpenBot. */
+.conversation-scroll > .virtual-chat-list-static > .virtual-chat-row {
+  block-size: calc-size(auto, round(up, size, 1px));
+}
+/* Override only the temporary row translation during static history prepends.
+   Virtualized lists need their transforms for positioning. */
+.virtual-chat-list-static[data-skin-prepending] > .virtual-chat-row {
+  transform: none !important;
+}
 /* History can remount on navigation or scroll. Live steps animate in their own slot. */
 .conversation-scroll > .virtual-chat-list > .virtual-chat-row .agent-steps .agent-step:not([data-focused]) {
   animation-name: none;
@@ -1047,8 +1057,8 @@
   max-inline-size: min(240px, calc(100% - var(--skin-model-picker-start) - var(--skin-model-picker-end)));
   -webkit-app-region: no-drag;
 }
-.conversation-panel[data-skin-editor] > .conversation-header .provider-model-picker:has(> [data-popper-positioner] > .provider-model-popover) {
-  /* The model menu mounts inside the picker and inherits its stacking context. */
+.conversation-panel[data-skin-editor] > .conversation-header .provider-model-picker:has(> .provider-model-trigger[aria-expanded="true"], > [data-popper-positioner] > .provider-model-popover) {
+  /* 0.96.5 wraps the popover in a menu anchor. Keep the old direct mount too. */
   z-index: var(--openbot-layer-popover, 60);
 }
 .conversation-panel[data-skin-editor] > .conversation-header .provider-model-trigger {
