@@ -1509,6 +1509,26 @@
 }
 .skin-thread-cancel:hover { background: var(--openbot-bg-control-hover); }
 
+/* OpenBot renders the failed-step button beside the fading toolbar. */
+@media (hover: hover) and (not (pointer: coarse)) {
+  .message-action-row > .message-failed-steps {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--openbot-duration-hover) ease,
+                background var(--openbot-duration-hover) ease,
+                color var(--openbot-duration-hover) ease;
+  }
+  .message-entry:is(:hover, :focus-within) .message-failed-steps,
+  .message-failed-steps:has(+ .message-actions-open) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.message-action-button.message-failed-steps { color: var(--openbot-text-muted); }
+.message-action-button.message-failed-steps:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--openbot-danger-text);
+}
+
 :is(.conversation-panel, .side-thread-panel) .message-entry-user .ui-bubble:not(.ui-bubble-variant-ghost,.ui-bubble-variant-destructive) > .ui-bubble-content {
   border-radius: 20px;
 }
