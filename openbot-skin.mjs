@@ -1010,8 +1010,10 @@ function attachFloatingChrome(style) {
         const panel = page.closest(".settings-panel-content");
         const heading = page.querySelectorAll(":scope > .settings-link-section > .settings-link-section-title")[index - 1];
         if (!panel) return;
+        // Sticky navigation starts inside the inspector's padded scrollport.
+        const inset = panel.clientTop + parseFloat(getComputedStyle(panel).paddingTop);
         panel.scrollTop = heading ? panel.scrollTop + heading.getBoundingClientRect().top -
-          panel.getBoundingClientRect().top - nav.offsetHeight - 12 : 0;
+          panel.getBoundingClientRect().top - inset - nav.offsetHeight - 12 : 0;
       });
       nav.append(button);
     });
@@ -1125,12 +1127,12 @@ function code(css) {
       }
       style.textContent = ${JSON.stringify(css)};
       style.cleanupStreamRate?.();
-      if (style.skinMetricsVersion !== 25) {
+      if (style.skinMetricsVersion !== 26) {
         style.cleanupConversationMetrics?.();
         style.cleanupFloatingChrome?.();
         const updateChrome = (${attachFloatingChrome.toString()})(style);
         (${attachConversationMetrics.toString()})(style, updateChrome);
-        style.skinMetricsVersion = 25;
+        style.skinMetricsVersion = 26;
       }
     };
     if (document.head) mount();

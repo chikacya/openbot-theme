@@ -691,8 +691,9 @@
 }
 .agent-row [class*="relative-time"],
 .agent-row [class*="timestamp"] { color: var(--openbot-text-dim); font-size: 11.5px; }
-/* 未读计数是功能，压小压淡但不隐藏 */
-.agent-row-unread-count {
+/* Legacy standalone counters only. In 0.99 the felt status pill owns the
+   background, line height and padding for both rolling number layers. */
+:where(:not(.agent-row-agent-status-unread)) > .agent-row-unread-count {
   min-width: 15px;
   height: 15px;
   padding-inline: 4px;
